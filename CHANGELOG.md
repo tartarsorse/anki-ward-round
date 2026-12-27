@@ -1,0 +1,97 @@
+# Changelog
+
+Versions up to 1.7.0 were made before Ward Round was shared.
+
+## 1.9.3
+
+- The doctor no longer moves on early. A card you finish in one press counts as one card, however many learning steps it skipped, so every patient takes as many cards as you chose.
+- The sticky note counts the patients you've seen this week, from Monday, not over the last 30 days.
+
+## 1.9.2
+
+- The race has a symbol for each outcome: a green arrow where you move up, yellow dashes where you keep your grade, and a red arrow where you drop.
+
+## 1.9.1
+
+- The race has a marker for keeping your grade and one for moving up.
+- The ambulance only parks before ED, and the nurses' station is only on the way into the ward. Rounds with just one of the two used to show both.
+
+## 1.9.0
+
+- The bar under the chart is now a race. Cleared days fill green from the left, missed days fill red from the right, and a yellow ring marks what the next grade needs.
+- "Your career so far" shows your ID card between the grade below and the next one, which fade in as they get closer.
+
+## 1.8.0
+
+- Added a status file for phone widgets. It's off unless you turn it on in Settings > Days and decks.
+
+## 1.7.0
+
+- Added a settings window with a live preview of nearly every choice, in place of the menu.
+- Added a medium ward, and choices for cards to a patient, speech bubbles, movement and the key that hides the ward.
+
+## 1.6.0
+
+- The doctor waves and sits down with a coffee at the coffee machine.
+
+## 1.5.1
+
+- Fixed the chart and monitor missing from the deck screen when Anki opens.
+- Learning cards now count on the ward the doctor is on, and never add another.
+
+## 1.5.0
+
+- The handover sheet shows the way out after each deck, and outside the hospital once every deck is done.
+
+## 1.4.2
+
+- Small changes to the art.
+
+## 1.4.1
+
+- Movement now plays unless you turned on "Reduce motion" in Anki yourself.
+
+## 1.4.0
+
+- Added a choice of male or female doctor, a coffee machine after every ten patients, exit doors and confetti.
+- Redrew the patients, doctors, nurses and hospital.
+
+## 1.3.0
+
+- Added the choice of one ward for all decks.
+
+## 1.2.0
+
+- The chart shows reviews still to come.
+- A day is cleared when everything due is done. The goal of a number of cards is gone.
+
+## 1.1.0
+
+- Cards unsuspended during the day add patients, and beds already visited never change.
+- The handover sheet goes away when there's more to do.
+
+## 1.0.2
+
+- Made the deck screen panel shorter.
+
+## 1.0.1
+
+- The panel lines up with the deck list, and the handover sheet sits under Anki's own message.
+
+## 1.0.0
+
+- Added the recall monitor, sticky note, grades, shift swaps, leave and the handover sheet.
+- ED patients turn up on the ward the next day.
+- The chart moved under the deck list.
+
+## 0.2.0
+
+- Added the chart of cleared days to the deck screen.
+
+## 0.1.1
+
+- Fixed beds vanishing or turning into ED beds during a round.
+
+## 0.1.0
+
+- First version, with the ward under the card.

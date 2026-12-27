@@ -1,0 +1,18 @@
+{
+    "size": "small",
+    "hidden": false,
+    "one_ward": false,
+    "pace": 5,
+    "coffee": 10,
+    "bubbles": true,
+    "motion": "auto",
+    "chart": true,
+    "ahead": 10,
+    "stats": true,
+    "monitor": true,
+    "finish": "both",
+    "confetti": true,
+    "doctor": "male",
+    "shortcut": "w",
+    "phone": false
+}

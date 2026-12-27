@@ -1,0 +1,12 @@
+[tool.ruff]
+line-length = 100
+target-version = "py39"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP"]
+# HTML and SVG written as they appear on the page
+ignore = ["E501", "B905"]
+
+[tool.ruff.lint.per-file-ignores]
+# callbacks here run before the loop moves on
+"tests/*" = ["B023"]

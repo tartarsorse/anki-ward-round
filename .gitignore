@@ -1,0 +1,15 @@
+# Built add-on files
+*.ankiaddon
+dist/
+
+# Written by Anki when the add-on runs from this folder
+meta.json
+user_files/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# macOS
+.DS_Store
