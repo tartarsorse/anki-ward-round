@@ -26,6 +26,7 @@ from .days import DAY, Record, today
 from .guard import Guarded, careful
 from .motion import allowed
 from .options import chosen
+from .place import put_under_page
 from .rounds import LEARNING
 from .strip import pixel_font, sprite
 
@@ -272,7 +273,7 @@ class Handover(Guarded):
         summary = summarise(mw.col, record)
         if not self.sheet:
             self.sheet = Sheet(mw.form.centralwidget, self.stop)
-            mw.mainLayout.insertWidget(mw.mainLayout.indexOf(mw.web) + 1, self.sheet)
+        put_under_page(self.sheet)
         self.sheet.sex = chosen.sex
         self.sheet.show_summary(
             summary,

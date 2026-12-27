@@ -44,7 +44,7 @@ def scenario_demo():
     spec = []
     for b in range(1, 182):
         if b in gone:
-            k = rng.randint(12, 40)
+            k = rng.randint(12, 40) if b % 3 else rng.randint(130, 260)
             spec.append((b, k, round(k * 0.85), 1, 10))
             continue
         n = int(rng.gauss(190, 45))

@@ -55,8 +55,11 @@ you.</p>
 <p>Once a day is cleared it stays cleared, even if more cards turn up later. If you finish on
 your phone, sync this computer the same day.</p>
 <h3>The chart</h3>
-<p>It shows about four months back and two ahead, or as you choose in the settings. On
-days still to come, a dot shows how many reviews are due so far, and a bigger dot means more. Point at any day for the numbers.</p>
+<p>It shows about four months back and two ahead, or as you choose in the settings. Days you
+cleared are green. Days you studied but didn't clear are yellow, and still count as missed for your
+grade. Both get darker with more cards. Red is a day with no cards done.</p>
+<p>On days still to come, a dot shows how many reviews are due so far, and a bigger dot means
+more. Point at any day for the numbers.</p>
 <h3>Your grade</h3>
 <p>It is how many of the last {WINDOW} days you cleared: {
     ", ".join(f"{need} for {grade}" for grade, need in list(zip(GRADES, NEEDED))[1:])

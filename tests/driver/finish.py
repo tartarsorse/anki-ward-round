@@ -1,6 +1,7 @@
 """The handover sheet when a round is finished."""
 
 from aqt import mw
+from aqt.qt import QSplitter, Qt
 from PyQt6.QtTest import QTest
 
 import ward_round
@@ -217,3 +218,51 @@ def scenario_leaving_sheet():
 
 def scenario_leaving_anki_page():
     leaving("off")
+
+
+def scenario_sidebar():
+    """another add-on has put Anki's page inside a box of its own, as side panels do"""
+    layout = mw.mainLayout
+
+    def top_of(w):
+        return w.mapTo(mw, w.rect().topLeft()).y()
+
+    def round_in(name, *below):
+        did, _ = deck(0, 3, 2, name)
+        begin(did)
+        check(
+            top_of(mw.web) < top_of(ward.strip) and ward.strip.isVisible(),
+            f"{name}: ward under the card",
+        )
+        while mw.state == "review":
+            answer(3)
+        QTest.qWait(1300)
+        sheet = ward.handover.sheet
+        tops = [top_of(w) for w in (mw.toolbarWeb, mw.web, sheet, *below)]
+        note(name, tops)
+        check(sheet.isVisible() and tops == sorted(set(tops)), f"{name}: sheet at the bottom")
+        check(mw.web.height() > 250, f"{name}: Anki's page keeps its room")
+        screenshot(name)
+
+    boxes = []
+
+    def wrap(at, *widgets):
+        box = QSplitter(Qt.Orientation.Vertical)
+        layout.insertWidget(at, box, 1)
+        boxes.append(box)
+        for w in widgets:
+            box.addWidget(w)
+            w.show()
+        for old in boxes[:-1]:
+            old.hide()  # empty now
+
+    wrap(1, mw.web)
+    check(layout.indexOf(mw.web) < 0, "the page is out of Anki's own layout")
+    round_in("page", mw.bottomWeb)
+    # and it can happen again once the sheet has been up
+    wrap(layout.count(), mw.web)
+    layout.addWidget(mw.bottomWeb)
+    round_in("moved", mw.bottomWeb)
+    wrap(1, mw.web, mw.bottomWeb)
+    round_in("both")
+    check(not faults(), "no fault")

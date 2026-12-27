@@ -25,7 +25,7 @@ from .chart import (
     race_words,
     titled,
 )
-from .days import Record, cards_ever, today
+from .days import Record, cards_ever, cards_per_day, today
 from .options import chosen
 from .windows import nice
 
@@ -91,7 +91,7 @@ def career_page(record: Record) -> str:
 {draw_race(race, level, -1, 25, 540 / 13.93, 20, 3)}</svg>
 <div class="counts"><span class="cleared">{race.cleared} cleared</span>
 <span>{race.to_play} to play</span><span class="missed">{race.missed} missed</span></div>
-{draw_days(race)}
+{draw_days(race, cards_per_day(mw.col, race.days[0][0]))}
 <p class="when">{html.escape(when(record, race, now))}</p>
 <div class="facts">
 <div title="{plural(cards, "card")}, from everything in Anki's review log"><b>{cards // chosen.pace:,}</b>patients seen</div>
@@ -119,7 +119,7 @@ def draw_badges(race: Race, level: int, art: str) -> str:
     )
 
 
-def draw_days(race: Race) -> str:
+def draw_days(race: Race, counts: dict[date, int]) -> str:
     """The same 14 days in order, on a clipboard with ticks and crosses."""
     colours = {
         career.CLEARED: ("some", "ink", "cleared"),
@@ -137,6 +137,9 @@ def draw_days(race: Race) -> str:
     for place, (day, state) in enumerate(race.days):
         x = 20 + place * 36.8
         fill, line, note = colours[state]
+        if state == career.MISSED and counts.get(day):
+            fill, line = "tried-some", "tried-line"
+            note = f"missed, but you did {plural(counts[day], 'card')}"
         drawn = (
             f'<text x="{x + 11}" y="28" text-anchor="middle" style="font-size:18px">{f"{day:%a}"[0]}</text>'
             f'<rect x="{x}" y="34" width="22" height="22" fill="var(--wr-{fill})" '

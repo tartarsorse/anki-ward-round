@@ -2,6 +2,7 @@
 
 import json
 import random
+import re
 import time
 from datetime import date, datetime, timedelta
 
@@ -586,6 +587,54 @@ def scenario_race():
             near = career.Race(days, monday).near_drop(level)
             if (near == 1) != (14 - gone < career.NEEDED[level]):
                 check(False, f"grade {level} with {gone} missed")
+    check(not faults(), "no fault")
+
+
+def scenario_tried():
+    """days studied but not cleared are yellow, darker for more cards"""
+    col = mw.col
+    record = ward.chart.record
+    now = day_records.today(col)
+    deck(0, 3, 2)
+    past(col, [(b, 100, 100, 1, 10) for b in range(8, 20)])
+    past(col, [(2, 20, 20, 1, 10), (3, 100, 100, 1, 10), (4, 300, 300, 1, 10)], 2 * 10**6)
+    past(col, [(5, 9, 0, 1, 10)], 3 * 10**6)  # nothing right
+    record.start = now - timedelta(10)
+    record.cleared = {now - timedelta(1)}
+    record.save()
+    before = career.race(record.story(), record.leave, now).missed
+
+    def fills(text):
+        found = {}
+        for day, note_, fill in re.findall(
+            r"<title>([^<:]*): ([^<]*)</title>.*?<rect [^>]*?fill=\"var\(--wr-([a-z-]+)\)\"", text
+        ):
+            found[day] = (fill, note_)
+        return found
+
+    chart = fills(ward.chart.panel(0))
+    window = fills(career_window.career_page(record))
+    for back, fill, words in (
+        (1, "few", "no cards done, day cleared"),
+        (2, "tried-few", "20 cards done, not cleared"),
+        (3, "tried-some", "100 cards done, not cleared"),
+        (4, "tried-many", "300 cards done, not cleared"),
+        (5, "missed", "no cards done, not cleared"),
+        (6, "missed", "no cards done, not cleared"),
+        (15, "some", "100 cards done. From before"),
+    ):
+        got = chart.get(chart_module.label(now - timedelta(back)), ("", ""))
+        check(got[0] == fill and got[1].startswith(words), f"{back} days ago: {got}")
+    three, five = (window[chart_module.label(now - timedelta(b))] for b in (3, 5))
+    check(three == ("tried-some", "missed, but you did 100 cards"), f"career window: {three}")
+    check(five == ("missed", "missed"), f"career window, nothing right: {five}")
+    check(before == 9 and record.level == 0, f"the race still counts them as missed: {before}")
+    mw.moveToState("deckBrowser")
+    mw.deckBrowser.refresh()
+    QTest.qWait(900)
+    screenshot("light")
+    dark(True)
+    screenshot("dark")
     check(not faults(), "no fault")
 
 

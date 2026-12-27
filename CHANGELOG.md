@@ -2,6 +2,15 @@
 
 Versions up to 1.7.0 were made before Ward Round was shared.
 
+## 1.10.0
+
+- Days you studied but didn't clear are yellow on the chart, and darker for more cards. They used to be red, the same as days with nothing done. They still count as missed for your grade.
+- The message on the monitor before your recall shows no longer reads like a daily target.
+
+## 1.9.4
+
+- The handover sheet is always at the bottom. It could jump above Anki's menu bar when another add-on had moved Anki's page into a panel of its own.
+
 ## 1.9.3
 
 - The doctor no longer moves on early. A card you finish in one press counts as one card, however many learning steps it skipped, so every patient takes as many cards as you chose.

@@ -19,6 +19,7 @@ from .monitor import Monitor
 from .motion import allowed
 from .options import chosen
 from .phone import Phone
+from .place import put_under_page
 from .rounds import current_round
 from .settings import SettingsWindow
 from .strip import COFFEE, WardStrip, reaction
@@ -192,12 +193,12 @@ class Ward(Guarded):
             strip.customContextMenuRequested.connect(
                 lambda pos: self.menu.popup(strip.mapToGlobal(pos))
             )
-            mw.mainLayout.insertWidget(mw.mainLayout.indexOf(mw.bottomWeb), strip)
             self.strip = strip
         return self.strip
 
     def update_visibility(self) -> None:
         if self.strip:
+            put_under_page(self.strip)
             self.strip.setVisible(self.active and not chosen.hidden)
 
     def stop(self) -> None:

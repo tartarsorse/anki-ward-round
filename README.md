@@ -19,7 +19,7 @@ Every five cards you get right is one patient seen. Ward Round never changes you
 
 **On the deck screen**
 
-- A chart of the days you cleared over the last four months or so, and the reviews due in the next two.
+- A chart of the last four months or so, and the reviews due in the next two. Days you cleared are green, days you studied but didn't clear are yellow, and darker means more cards. Red is a day with no cards done.
 - An ID card that goes from Med Student to Consultant, depending on how many of the last 14 days you cleared. A bar shows the race: days you clear fill it green towards the next grade, and days you miss fill it red towards the last one. A green arrow marks where you move up, yellow dashes where you keep your grade and a red arrow where you drop.
 - A monitor showing your recall against your target, and a note with the patients you've seen this week.
 

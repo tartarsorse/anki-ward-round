@@ -58,11 +58,13 @@ STYLE = """
 #ward-round{--wr-ink:#4a4458;--wr-text:#6f687c;--wr-strong:#2b2640;--wr-wood:#c99a64;--wr-clip:#a8b0bf;
 --wr-paper:#fffdf7;--wr-rule:#efe6d4;--wr-empty:#f3eee2;--wr-empty-line:#ddd4c2;
 --wr-few:#8fc7be;--wr-some:#4d968c;--wr-many:#3b7871;
+--wr-tried-few:#f8e6ad;--wr-tried-some:#efc552;--wr-tried-many:#d79b1e;--wr-tried-line:#a5780f;
 --wr-missed:#f6cfcd;--wr-missed-line:#de5a52;--wr-today:#f4c65a;--wr-swap:#9fb8e6;--wr-leave:#c9c5d2;--wr-coming:#8d86a0;--wr-play:#d9cdb8;--wr-stay:#e5a800;--wr-up:#1fa045;
 width:518px;max-width:100%%;margin:22px auto 0;font:22px/1.2 'Ward Round',Arial,sans-serif;color:var(--wr-text)}
 .night-mode #ward-round,.nightMode #ward-round{color-scheme:dark;--wr-ink:#15121b;--wr-text:#b9b4c6;--wr-strong:#f3f1fa;
 --wr-wood:#8a6a48;--wr-clip:#6e7689;--wr-paper:#34323d;--wr-rule:#3f3c49;--wr-empty:#3d3a47;
 --wr-empty-line:#4d4959;--wr-few:#a5d6cd;--wr-some:#5aa398;--wr-many:#35776e;--wr-missed:#6e3f45;
+--wr-tried-few:#f1dc9a;--wr-tried-some:#d3a93f;--wr-tried-many:#98751f;--wr-tried-line:#15121b;
 --wr-missed-line:#e0766f;--wr-swap:#7f9bd1;--wr-leave:#6b6778;--wr-coming:#a59fb5;--wr-play:#5c574e;--wr-stay:#f4c65a;--wr-up:#6fe08c}
 #ward-round svg{display:block;overflow:visible;width:100%%;height:auto}
 #ward-round text{font:22px 'Ward Round',Arial,sans-serif;fill:var(--wr-text)}
@@ -227,6 +229,9 @@ def square(
         return "swap", "ink", f"{studied}, covered by a shift swap"
     if state == career.LEAVE:
         return "leave", "ink", f"{studied}, on leave"
+    if state == career.MISSED and done:
+        # the work still shows, with darker yellow for more of it
+        return f"tried-{shade(done, usual)}", "tried-line", f"{studied}, not cleared"
     if state == career.MISSED:
         return "missed", "missed-line", f"{studied}, not cleared"
     if done:

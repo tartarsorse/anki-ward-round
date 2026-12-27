@@ -70,8 +70,8 @@ def draw(recall: Recall, cards: int, first: date) -> str:
     percent = recall.percent
     if percent is None:
         about = (
-            f"{recall.asked:,} of the {ENOUGH} cards needed so far. This counts cards "
-            "you last saw on an earlier day"
+            f"Your recall shows here after {ENOUGH} older cards in {DAYS} days, and you've "
+            f"done {recall.asked:,}. It isn't a daily target"
         )
     else:
         about = (
