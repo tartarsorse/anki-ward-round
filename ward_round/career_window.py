@@ -44,6 +44,8 @@ html,body{margin:0!important}
 .career .counts{display:flex;justify-content:space-between;margin:10px 0 18px;text-transform:uppercase}
 .career .cleared{color:var(--wr-some)}
 .career .missed{color:var(--wr-missed-line)}
+.career .tried{color:var(--wr-tried-line)}
+.night-mode .career .tried,.nightMode .career .tried{color:var(--wr-tried-some)}
 .night-mode .career .cleared,.nightMode .career .cleared{color:var(--wr-few)}
 .career .when{margin-top:10px;font-size:20px;text-align:center}
 .career .facts{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:20px 0 0}
@@ -80,7 +82,9 @@ def career_page(record: Record) -> str:
     now = today(mw.col)
     story = record.story()
     level = record.level
-    race = career.race(story, record.leave, now)
+    counts = cards_per_day(mw.col, now - 60 * career.ONE)
+    race = career.race(story, record.leave, now, counts)
+    tried = f'<span class="tried">{race.tried} part done</span>' if race.tried else ""
     cards = cards_ever(mw.col)
     package = mw.addonManager.addonFromModule(__name__)
     art = f"/_addons/{package}/art"
@@ -90,8 +94,8 @@ def career_page(record: Record) -> str:
 <svg viewBox="0 0 540 48" role="img" aria-label="{race_words(race, level)}">
 {draw_race(race, level, -1, 25, 540 / 13.93, 20, 3)}</svg>
 <div class="counts"><span class="cleared">{race.cleared} cleared</span>
-<span>{race.to_play} to play</span><span class="missed">{race.missed} missed</span></div>
-{draw_days(race, cards_per_day(mw.col, race.days[0][0]))}
+<span>{race.to_play} to play</span>{tried}<span class="missed">{race.missed - race.tried} missed</span></div>
+{draw_days(race, counts)}
 <p class="when">{html.escape(when(record, race, now))}</p>
 <div class="facts">
 <div title="{plural(cards, "card")}, from everything in Anki's review log"><b>{cards // chosen.pace:,}</b>patients seen</div>

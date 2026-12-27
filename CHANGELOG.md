@@ -2,6 +2,11 @@
 
 Versions up to 1.7.0 were made before Ward Round was shared.
 
+## 1.10.1
+
+- In the race, red always starts from the right-hand end. In your first two weeks, the days from before you installed Ward Round used to sit there and push it inwards.
+- Missed days you did some cards on are yellow in the race too, next to the red.
+
 ## 1.10.0
 
 - Days you studied but didn't clear are yellow on the chart, and darker for more cards. They used to be red, the same as days with nothing done. They still count as missed for your grade.

@@ -65,8 +65,8 @@ more. Point at any day for the numbers.</p>
     ", ".join(f"{need} for {grade}" for grade, need in list(zip(GRADES, NEEDED))[1:])
 }. It's checked every Monday, so it moves once a week at most.</p>
 <p>The bar under the chart is the race for the {WINDOW} days that count on Monday. Days you
-clear fill it green from the left, and days you miss fill it red from the right. Green reaching
-the green arrow moves you up. Reach the yellow dashes and you keep your grade, but stop at the red
+clear fill it green from the left, and days you miss fill it red from the right, with
+yellow next to the red for those you studied but didn't clear. Green reaching the green arrow moves you up. Reach the yellow dashes and you keep your grade, but stop at the red
 arrow or before it and you drop.</p>
 <p>If you get fewer older cards right than your target, by more than 5 points over two weeks,
 you can't move up until that recovers. It never moves you down.</p>

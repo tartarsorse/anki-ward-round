@@ -494,7 +494,7 @@ def scenario_race():
     chart = ward.chart
     record = chart.record
     record.settled = monday
-    past(col, [(b, 60, 57, 1, 10) for b in range(1, 60)])
+    past(col, [(b, 60, 57, 1, 10) for b in range(1, 60) if b % 3])
     mw.moveToState("deckBrowser")
 
     def ask(web, script):
@@ -504,12 +504,12 @@ def scenario_race():
         return out[0]
 
     bar = """(()=>{const r=[...document.querySelectorAll('#ward-round rect')];const at=[];let n=0;
-    for(const x of r){const c=x.getAttribute('class');if(['cleared','to-play','missed','before'].includes(c))n++;
+    for(const x of r){const c=x.getAttribute('class');if(['cleared','to-play','before','tried','missed'].includes(c))n++;
     if(c=='ring')at.push([n,x.getAttribute('stroke'),x.hasAttribute('stroke-dasharray')])}
-    const middle=e=>{const b=e.getBoundingClientRect();return b.left+b.width/2},days=r.filter(x=>['cleared','to-play','missed','before'].includes(x.getAttribute('class')));
+    const middle=e=>{const b=e.getBoundingClientRect();return b.left+b.width/2},days=r.filter(x=>['cleared','to-play','before','tried','missed'].includes(x.getAttribute('class')));
     const signs=[...document.querySelectorAll('#ward-round path[class]')].map(s=>[days.findIndex(d=>Math.abs(middle(d)-middle(s))<1)+1,s.getAttribute('class')]);
     const board=document.querySelector('#ward-round rect').getBoundingClientRect().bottom,clear=[...document.querySelectorAll('#ward-round path[class]')].every(s=>s.getBoundingClientRect().top>board);
-    return {states:r.map(x=>x.getAttribute('class')).filter(c=>['cleared','to-play','missed','before'].includes(c)),rings:at,signs,clear}})()"""
+    return {states:r.map(x=>x.getAttribute('class')).filter(c=>['cleared','to-play','before','tried','missed'].includes(c)),rings:at,signs,clear}})()"""
     badges = """({shown:[...document.querySelectorAll('.badges > *')].map(b=>b.src?[b.src.split('/').pop(),+b.style.opacity,b.naturalWidth>0]:null),
     text:document.body.innerText,over:document.documentElement.scrollWidth>innerWidth,
     up:Math.abs(document.querySelector('.badges').children[1].getBoundingClientRect().height/47%1)<.01})"""
@@ -520,7 +520,8 @@ def scenario_race():
         record.leave = list(leave)
         record.cleared = {first + timedelta(i) for i in cleared}
         record.moves = [(first, level, first)] if level else []
-        race = career.race(record.story(), record.leave, now)
+        counts = day_records.cards_per_day(col, now - timedelta(60))
+        race = career.race(record.story(), record.leave, now, counts)
         mw.deckBrowser.refresh()
         QTest.qWait(900)
         seen = ask(mw.web, bar)
@@ -528,8 +529,9 @@ def scenario_race():
             seen["states"]
             == ["cleared"] * race.cleared
             + ["to-play"] * race.to_play
-            + ["missed"] * race.missed
             + ["before"] * race.before
+            + ["tried"] * race.tried
+            + ["missed"] * (race.missed - race.tried)
             and len(seen["states"]) == 14,
             f"{name}: green from the left, red from the right",
         )
@@ -625,6 +627,15 @@ def scenario_tried():
     ):
         got = chart.get(chart_module.label(now - timedelta(back)), ("", ""))
         check(got[0] == fill and got[1].startswith(words), f"{back} days ago: {got}")
+    race = career.race(
+        record.story(), record.leave, now, day_records.cards_per_day(col, record.start)
+    )
+    check(race.tried == 6 and race.missed == 9, f"six of the nine missed days were tried: {race}")
+    drawn = re.findall(r'class="(cleared|to-play|before|tried|missed)" x', ward.chart.panel(0))
+    check(
+        drawn[-3:] == ["missed"] * 3 and drawn[-9:-3] == ["tried"] * 6 and drawn[0] == "cleared",
+        f"red from the right-hand end, then yellow: {drawn}",
+    )
     three, five = (window[chart_module.label(now - timedelta(b))] for b in (3, 5))
     check(three == ("tried-some", "missed, but you did 100 cards"), f"career window: {three}")
     check(five == ("missed", "missed"), f"career window, nothing right: {five}")

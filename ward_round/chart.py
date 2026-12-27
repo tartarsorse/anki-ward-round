@@ -270,24 +270,23 @@ def draw_race(
 ) -> str:
     """The 14 days that count on Monday, as a race.
 
-    Cleared days fill in from the left and missed ones from the right. The
-    dashed yellow square is how many keep your grade, with a red arrow on the one
+    Cleared days fill in from the left. Missed ones fill in from the right, red
+    first and then yellow for those with some cards done. Days from before the
+    add-on are left blank between the two, as they were neither. The dashed yellow square is how many keep your grade, with a red arrow on the one
     before it. The green arrow is over how many the next grade needs.
     """
     size = step - 4
-    lost = career.WINDOW - race.before - race.missed  # everything after this is lost
+    squares = (
+        [("cleared", "some")] * race.cleared
+        + [("to-play", "play")] * race.to_play
+        + [("before", "empty")] * race.before
+        + [("tried", "tried-some")] * race.tried
+        + [("missed", "missed-line")] * (race.missed - race.tried)
+    )
     stay = career.NEEDED[level] if level else 0
     up = career.NEEDED[level + 1] if level < career.TOP else 0
     parts = []
-    for place in range(1, career.WINDOW + 1):
-        if place <= race.cleared:
-            state, fill = "cleared", "some"
-        elif place > career.WINDOW - race.before:
-            state, fill = "before", "empty"
-        elif place > lost:
-            state, fill = "missed", "missed-line"
-        else:
-            state, fill = "to-play", "play"
+    for place, (state, fill) in enumerate(squares, 1):
         left = x + (place - 1) * step + 2
         parts.append(
             f'<rect class="{state}" x="{left}" y="{y}" width="{size}" height="{tall}" '
@@ -316,7 +315,10 @@ def draw_race(
 
 
 def race_words(race: Race, level: int) -> str:
-    words = f"{race.cleared} cleared, {race.to_play} to play, {race.missed} missed."
+    tried = f"{race.tried} part done, " if race.tried else ""
+    words = (
+        f"{race.cleared} cleared, {race.to_play} to play, {tried}{race.missed - race.tried} missed."
+    )
     if level < career.TOP:
         words += f" The green arrow is the {career.NEEDED[level + 1]} that make you {career.a_grade(level + 1)}."
     if level:
@@ -501,7 +503,7 @@ class Chart(Guarded):
         level = record.level
         ahead = career.forecast(story, record.leave, level, now)
         short, long = whats_next(record, ahead, low_recall_before(now + timedelta(1)), now)
-        race = career.race(story, record.leave, now)
+        race = career.race(story, record.leave, now, counts)
         news = draw_news(record, chosen.sex, art, now)
         card_note = (
             f"{GRADES[level]}. You've cleared {race.cleared} of the {career.WINDOW} days "

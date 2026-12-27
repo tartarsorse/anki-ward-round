@@ -133,6 +133,7 @@ class Race:
 
     days: list[tuple[date, str]]
     monday: date
+    tried: int = 0  # how many of the missed days had some cards done
 
     def total(self, *states: str) -> int:
         return sum(state in states for _, state in self.days)
@@ -165,7 +166,13 @@ class Race:
         return min(1.0, (self.missed + self.before) / (WINDOW + 1 - NEEDED[level]))
 
 
-def race(story: Story, leave: list[tuple[date, date]], now: date) -> Race:
+def race(
+    story: Story,
+    leave: list[tuple[date, date]],
+    now: date,
+    counts: dict[date, int] | None = None,
+) -> Race:
+    """counts is how many cards were done each day, to tell which missed days were tried."""
     ahead, todo = look_ahead(story, leave, now)
     sunday = monday_of(now) + timedelta(6)
     days = [
@@ -174,7 +181,8 @@ def race(story: Story, leave: list[tuple[date, date]], now: date) -> Race:
     ]
     while len(days) < WINDOW:
         days.append((days[-1][0] - ONE if days else sunday, BEFORE))
-    return Race(days[::-1], sunday + ONE)
+    tried = sum(state in (MISSED, SWAP) and bool((counts or {}).get(day)) for day, state in days)
+    return Race(days[::-1], sunday + ONE, tried)
 
 
 def forecast(story: Story, leave: list[tuple[date, date]], level: int, now: date) -> Forecast:
