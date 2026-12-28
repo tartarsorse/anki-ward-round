@@ -172,9 +172,9 @@ class PhoneWindow(QDialog):
         layout = QVBoxLayout(self)
         layout.addWidget(
             self.words(
-                "Each time Anki syncs or closes, this sends today's round, your grade and your "
-                "streak to a web address, for widgets on your phone to read. It's only numbers "
-                "and labels, never anything from a card."
+                "Each time Anki syncs or closes, this sends today's round, your grade, your "
+                "streak and the dates of any leave to a web address, for widgets on your phone "
+                "to read. It's only numbers, dates and labels, never anything from a card."
             )
         )
         layout.addWidget(

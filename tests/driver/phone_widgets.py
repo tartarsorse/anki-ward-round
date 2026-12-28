@@ -218,7 +218,23 @@ def scenario_phone():
         g["cleared"] + g["missed"] + g["to_play"] == 14 and g["weekdays"] == "TFSSFSSMTWTFSS",
         "leave is stepped over",
     )
+    record.leave = [
+        (now + timedelta(20), now + timedelta(26)),
+        (now - timedelta(9), now - timedelta(1)),
+        (now - timedelta(2), now),
+    ]
+    x = status_now()
+    check(
+        x["leave"]
+        == [
+            {"first": str(now - timedelta(2)), "last": str(now)},
+            {"first": str(now + timedelta(20)), "last": str(now + timedelta(26))},
+        ]
+        and x["race"]["on_leave"],
+        "leave now and booked, but not what's over",
+    )
     record.leave = []
+    check(status_now()["leave"] == [], "no leave")
     for lv, lo, hi in ((0, None, "Intern"), (4, "Registrar", None)):
         record.moves = [(first, lv, first)]
         x = status_now()
@@ -312,6 +328,33 @@ def scenario_phone():
         == 1,
         "sent after a sync",
     )
+
+    # booking leave, from the menu and then the settings, without waiting for a sync
+    def last_sent():
+        return json.loads(github_stub.seen[-1][3]["files"]["ward-round.json"]["content"])
+
+    def book(act):
+        QTimer.singleShot(400, lambda: act(mw.app.activeModalWidget()))
+
+    n = len(github_stub.seen)
+    book(lambda w: w.save())
+    ward.ask_leave()
+    until(lambda: len(github_stub.seen) > n)
+    check(
+        last_sent()["leave"] == [{"first": str(now), "last": str(now + timedelta(6))}]
+        and last_sent()["race"]["on_leave"],
+        "booked leave is sent at once",
+    )
+
+    def cancel(w):
+        w.tabs[4].press()
+        book(lambda leave_window: leave_window.end_leave())
+        rows(w)["Leave"].press()
+
+    n = len(github_stub.seen)
+    settings(cancel)
+    until(lambda: len(github_stub.seen) > n)
+    check(last_sent()["leave"] == [] and not last_sent()["race"]["on_leave"], "and so is its end")
     # slow, refused or offline: nothing waits and nothing shows
     QTest.qWait(200)
     github_stub.slow = 1
