@@ -15,4 +15,4 @@ All of these are easier to change in Tools > Ward Round > Settings, which shows 
 - `confetti`: `false` for none when the ward is clear.
 - `doctor`: `"male"` or `"female"`, for you on the ward, your ID card and the handover sheet.
 - `shortcut`: the key that hides or shows the ward while you review. Use `""` for none.
-- `phone`: `true` sends your round and grade to a private web address for phone widgets. Turn it on in Settings > Days and decks > Phone widgets, as it needs a GitHub token.
+- `phone`: `true` sends your round, grade, streak and leave to a private web address for phone widgets. Turn it on in Settings > Days and decks > Phone widgets, as it needs a GitHub token.

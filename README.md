@@ -57,7 +57,7 @@ Go to **Tools > Ward Round > Settings**. You can change the ward's size, cards t
 
 Ward Round saves its own record in your collection: the days you cleared, the decks that count, your leave and your grade. A second copy stays in the add-on's `user_files` folder.
 
-Nothing goes online unless you turn on **Phone widgets** in the settings. That sends today's round, your grade and your streak to a secret GitHub gist on your own account, for a home screen widget to read. It never sends card content or deck names. The fields are listed in [phone.py](ward_round/phone.py).
+Nothing goes online unless you turn on **Phone widgets** in the settings. That sends today's round, your grade, your streak and any leave you've booked to a secret GitHub gist on your own account, for a home screen widget to read. It never sends card content or deck names. The fields are listed in [phone.py](ward_round/phone.py).
 
 ## Problems and ideas
 

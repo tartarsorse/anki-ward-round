@@ -262,6 +262,7 @@ class Ward(Guarded):
     def ask_leave(self) -> None:
         LeaveWindow(self.chart.record).exec()
         self.chart.redraw()
+        self.phone.send_quietly()
 
     # The menu under Tools
     ######################################################################

@@ -2,6 +2,10 @@
 
 Versions up to 1.7.0 were made before Ward Round was shared.
 
+## 1.11.0
+
+- The status file for phone widgets has the dates of leave you're on or have booked, so a widget can show it even if your computer stays closed. It's sent as soon as you change your leave.
+
 ## 1.10.1
 
 - In the race, red always starts from the right-hand end. In your first two weeks, the days from before you installed Ward Round used to sit there and push it inwards.

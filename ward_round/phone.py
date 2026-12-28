@@ -1,7 +1,7 @@
 """A small status file for home screen widgets on a phone. Off unless turned on.
 
-After each sync, and as Anki closes, today's numbers go to a secret GitHub gist
-that a widget can read with no key. They are numbers and labels only, never
+After each sync or change of leave, and as Anki closes, today's numbers go to a secret GitHub gist
+that a widget can read with no key. They are numbers, dates and labels, never
 anything from a card. The token stays in Anki's own profile on this computer,
 beside the key Anki syncs with. It isn't in the file, the address, the add-on's
 folder or anything that syncs.
@@ -76,6 +76,12 @@ def status(
             "held_by_recall": low_recall_before(now + timedelta(1)),
             "on_leave": career.on_leave(record.leave, now),
         },
+        # Booked ahead too, so that a widget knows without another sync. Both days count.
+        "leave": [
+            {"first": first.isoformat(), "last": last.isoformat()}
+            for first, last in sorted(record.leave)
+            if last >= now
+        ],
         "streak": story.streak,
         "best_streak": story.best,
     }

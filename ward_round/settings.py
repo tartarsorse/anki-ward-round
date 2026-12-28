@@ -825,7 +825,7 @@ class SettingsWindow(QDialog):
         page.add(
             Action(
                 "Phone widgets",
-                "Send your round, grade and streak to a private web address, for widgets on "
+                "Send your round, grade, streak and leave to a private web address, for widgets on "
                 "your phone's home screen to read. Never anything from a card.",
                 self.phone_words,
                 lambda: self.set_up_phone(page),
@@ -863,6 +863,7 @@ class SettingsWindow(QDialog):
     def ask_leave(self, page: Page) -> None:
         LeaveWindow(self.record, self).exec()
         self.ward.chart.redraw()
+        self.ward.phone.send_quietly()
         page.refresh()
         page.preview.show_scene("")
 
