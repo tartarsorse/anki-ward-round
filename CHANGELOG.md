@@ -2,6 +2,10 @@
 
 Versions up to 1.7.0 were made before Ward Round was shared.
 
+## 1.12.1
+
+- After an update with new features, a window shows what they are, once. It's also in Tools > Ward Round > What's new.
+
 ## 1.12.0
 
 - A new rank gets an announcement. When you're promoted or demoted, a question mark waits on your ID card, and clicking it plays what happened. Your card and uniform stay as they were until you do, or for a week. With the chart switched off, the question mark is over the doctor on the ward instead, and never interrupts.

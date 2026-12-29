@@ -59,7 +59,7 @@ Go to **Tools > Ward Round > Settings**. You can change the ward's size, cards t
 
 <img src="images/career.png" width="450" alt="The career window, with a Registrar's ID card between a faded Resident card and a blank one with a question mark, above the race bar">
 
-**Tools > Ward Round > How it works** explains grades, shift swaps and leave. The same options are described in [config.md](ward_round/config.md) if you'd rather edit them by hand.
+**Tools > Ward Round > How it works** explains grades, shift swaps and leave, and **What's new** shows the latest features. The same options are described in [config.md](ward_round/config.md) if you'd rather edit them by hand.
 
 <img src="images/settings.png" width="600" alt="The settings window">
 

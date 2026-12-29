@@ -9,6 +9,7 @@ from PyQt6.QtTest import QTest
 import ward_round.career as career
 import ward_round.days as day_records
 import ward_round.share as share
+import ward_round.whats_new as whats_new
 from ward_round import ward
 from ward_round.career_window import career_so_far
 from ward_round.handover import BADGE, HEIGHT, SHARE, WIDTH
@@ -317,3 +318,65 @@ def scenario_nochart():
     answer(3)
     check(not strip.news, "it's on the ID card if there is one")
     check(not faults(), "no fault")
+
+
+def scenario_whatsnew():
+    """what's new: once after an update, never on a first install, and in the menu"""
+    part = ward.whats_new
+    col = mw.col
+    check(col.get_config(whats_new.KEY) == whats_new.VERSION, "a first install counts as seen")
+    QTest.qWait(1500)
+    check(part.window is None, "nothing shows on a first install")
+
+    def update():
+        """As if Anki has just opened on an older version's records."""
+        col.remove_config(whats_new.KEY)
+        part.on_open(col)
+
+    did, _ = deck(0, 3, 0)
+    begin(did)
+    update()
+    QTest.qWait(2500)
+    check(part.window is None, "it waits while cards are being answered")
+    mw.moveToState("deckBrowser")
+    until(lambda: part.window)
+    check(part.window and part.window.isVisible(), "it shows after an update")
+    check(col.get_config(whats_new.KEY) == whats_new.VERSION, "and is saved as seen")
+    check(not part.window.isModal(), "Anki can be used with it open")
+    for night in (False, True):
+        dark(night)
+        part.show()
+        QTest.qWait(1500)
+        window = part.window
+        found = []
+        window.web.evalWithCallback(
+            "[[...document.images].filter(i=>i.naturalWidth).length,"
+            "document.documentElement.scrollWidth<=innerWidth,document.body.scrollHeight]",
+            found.append,
+        )
+        until(lambda: found)
+        check(found[0][0] == len(whats_new.FEATURES), f"every picture loads {found}")
+        check(found[0][1], "nothing is cut off at the side")
+        window.resize(640, found[0][2] + 10)
+        QTest.qWait(500)
+        window.grab().save(f"{OUTPUT}/whatsnew{'-dark' if night else ''}.png")
+    part.window.web.eval("document.querySelector('.buttons button').click()")
+    until(lambda: not window.isVisible())
+    check(not window.isVisible(), "the button closes it")
+
+    part.window = None
+    part.on_open(col)
+    QTest.qWait(1500)
+    check(part.window is None, "it only shows once")
+    update()
+    col.set_config(whats_new.KEY, whats_new.VERSION)  # from another computer, by a sync
+    QTest.qWait(1500)
+    check(part.window is None, "not again on a second computer")
+
+    ward.fill_menu()
+    names = [a.text() for a in ward.menu.actions()]
+    check("What's new" in names, f"it's in the menu {names}")
+    next(a for a in ward.menu.actions() if a.text() == "What's new").trigger()
+    check(part.window and part.window.isVisible(), "and opens from there")
+    part.close()
+    check(part.window is None and not part.error, f"it closes with the profile {part.error}")

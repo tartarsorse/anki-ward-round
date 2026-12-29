@@ -25,6 +25,7 @@ from .place import put_under_page
 from .rounds import current_round
 from .settings import SettingsWindow
 from .strip import COFFEE, WardStrip, reaction
+from .whats_new import WhatsNew
 from .windows import LeaveWindow, how_it_works
 
 # "wait" means the first card hasn't been drawn yet
@@ -46,6 +47,7 @@ class Ward(Guarded):
 
         chosen.read(mw.addonManager.getConfig(__name__) or {})
         self.monitor = Monitor()
+        self.whats_new = WhatsNew()  # before the chart, see its on_open
         self.chart = Chart(self.monitor)
         self.chart.opened = self.on_news_opened
         self.handover = Handover()
@@ -300,6 +302,7 @@ class Ward(Guarded):
             (self.monitor, "monitor"),
             (self.handover, "handover sheet"),
             (self.phone, "phone status file"),
+            (self.whats_new, "what's new window"),
         ):
             if part.error:
                 title = f"The {name} stopped after a fault. Copy the details"
@@ -312,6 +315,8 @@ class Ward(Guarded):
             self.menu.addAction("Your career so far").triggered.connect(
                 lambda: career_so_far(self.chart)
             )
+        if not self.whats_new.error:
+            self.menu.addAction("What's new").triggered.connect(lambda: self.whats_new.show())
         self.menu.addAction("How it works").triggered.connect(
             lambda: how_it_works(self.chart.reached)
         )
