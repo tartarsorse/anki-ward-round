@@ -2,6 +2,10 @@
 
 Versions up to 1.7.0 were made before Ward Round was shared.
 
+## 1.11.1
+
+- Ward Round starts again on Anki versions before 25.07. It showed an error as Anki opened, and nothing else appeared.
+
 ## 1.11.0
 
 - The status file for phone widgets has the dates of leave you're on or have booked, so a widget can show it even if your computer stays closed. It's sent as soon as you change your leave.
