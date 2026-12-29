@@ -104,7 +104,7 @@ def scenario_chart():
     conf = col.decks.config_dict_for_deck_id(did)
     conf["rev"]["perDay"] = 2
     col.decks.update_config(conf)
-    check(day_records.due_left(col, []) == 7, "daily limit does not hide work")
+    check(day_records.due(col, []) == (3, 4), "a daily limit is followed, in its own deck only")
     conf["rev"]["perDay"] = 9999
     col.decks.update_config(conf)
     t = time.perf_counter()
@@ -244,8 +244,8 @@ def scenario_monitor():
     rows = past(col, [(5, 101, 81, 1, 10)], 4 * 10**6)
     r = recall_now()
     check(
-        (r.right, r.asked, r.percent, r.low) == (171, 200, 85, False),
-        "171 of 200, rounded down, not low at 5 under",
+        (r.right, r.asked, r.percent) == (171, 200, 85),
+        "171 of 200, rounded down",
     )
     col.db.executemany(
         "insert into revlog values (?,?,?,?,?,?,?,?,?)",
@@ -334,23 +334,26 @@ def scenario_grades():
 
     back = (now - mon).days
     record = fresh(back + 4, old=True)
-    record.settle(lambda d: False)
+    record.settle()
     check(
         record.level == 0 and record.settled == mon, "0.2.0 data loads; 4 days is still Med Student"
     )
     for days, lvl in ((5, 1), (8, 2), (11, 3), (13, 4), (40, 4)):
         record = fresh(back + days)
-        record.settle(lambda d: False)
+        record.settle()
         check(record.level == lvl, f"{days} cleared days gives {career.GRADES[lvl]}")
         n = len(record.moves)
-        record.settle(lambda d: False)
+        record.settle()
         check(len(record.moves) == n, "once a week")
+    answers = col.db.all("select ease, id from revlog")
+    col.db.execute("update revlog set ease = 1")
     record = fresh(back + 14)
-    record.settle(lambda d: True)
-    check(record.level == 0 and record.settled == mon, "low recall holds the grade")
+    record.settle()
+    col.db.executemany("update revlog set ease = ? where id = ?", answers)
+    check(record.level == 4, "low recall doesn't matter to the grade")
     was = [(mon - timedelta(7), 4, mon - timedelta(7))]
     record = fresh(back + 40, range(back + 1, back + 6), settled=mon - timedelta(7), moves=was)
-    record.settle(lambda d: True)
+    record.settle()
     check(record.level < 4 and len(record.moves) == 2, "missing days brings it down, once")
     record = fresh(
         back + 40,
@@ -359,10 +362,10 @@ def scenario_grades():
         settled=mon - timedelta(7),
         moves=was,
     )
-    record.settle(lambda d: False)
+    record.settle()
     check(record.level == 4 and record.story().streak == 26, "leave pauses grade and streak")
     record = fresh(back + 40, settled=mon - timedelta(7), moves=was)
-    record.settle(lambda d: False)
+    record.settle()
     note(record.story().swaps, record.moves)
     check(day_records.Record(col, record.backup).level == 4, "survives a restart")
     col.set_config(day_records.KEY, {"start": now.isoformat(), "cleared": [], "left_out": []})
@@ -460,9 +463,9 @@ def scenario_grades():
     record.leave.append((now - timedelta(2), now + timedelta(5)))
     leave_window = windows.LeaveWindow(record)
     check(
-        not leave_window.first.isEnabled()
-        and leave_window.first.date().toPyDate() == now - timedelta(2),
-        "leave that began keeps its first day",
+        leave_window.first.date().toPyDate() == now - timedelta(2)
+        and leave_window.first.minimumDate().toPyDate() == record.start,
+        "leave that began shows its first day, which can move back",
     )
     leave_window.end_leave()
     check(record.leave[-1] == (now - timedelta(2), now - one), "days already taken stay leave")
@@ -630,16 +633,19 @@ def scenario_tried():
     race = career.race(
         record.story(), record.leave, now, day_records.cards_per_day(col, record.start)
     )
-    check(race.tried == 6 and race.missed == 9, f"six of the nine missed days were tried: {race}")
+    counted = range(2, min(10, 7 + now.weekday()) + 1)  # the days back that Monday counts
+    missed, studied = len(counted), len({2, 3, 4, 8, 9, 10} & set(counted))
+    nothing = missed - studied
+    check(race.tried == studied and race.missed == missed, f"missed days that were tried: {race}")
     drawn = re.findall(r'class="(cleared|to-play|before|tried|missed)" x', ward.chart.panel(0))
     check(
-        drawn[-3:] == ["missed"] * 3 and drawn[-9:-3] == ["tried"] * 6 and drawn[0] == "cleared",
+        drawn[-missed:] == ["tried"] * studied + ["missed"] * nothing and drawn[0] == "cleared",
         f"red from the right-hand end, then yellow: {drawn}",
     )
     three, five = (window[chart_module.label(now - timedelta(b))] for b in (3, 5))
     check(three == ("tried-some", "missed, but you did 100 cards"), f"career window: {three}")
     check(five == ("missed", "missed"), f"career window, nothing right: {five}")
-    check(before == 9 and record.level == 0, f"the race still counts them as missed: {before}")
+    check(before == missed and record.level == 0, f"the race still counts them as missed: {before}")
     mw.moveToState("deckBrowser")
     mw.deckBrowser.refresh()
     QTest.qWait(900)

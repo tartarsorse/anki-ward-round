@@ -101,9 +101,18 @@ class Forecast:
 
     to_next: int | None  # days still to clear for the next grade, None at the top
     next_monday: bool  # whether that can happen this coming Monday
+    monday: date  # the next time the grade is checked
     to_stay: int  # days still to clear this week to keep this grade
     spare: int  # days left this week beyond those
     likely: int  # the best grade still possible this coming Monday
+
+
+def next_check(leave: list[tuple[date, date]], now: date) -> date:
+    """The next Monday that isn't on leave, as the grade isn't checked on those."""
+    monday = monday_of(now) + timedelta(7)
+    while on_leave(leave, monday):
+        monday += timedelta(7)
+    return monday
 
 
 def look_ahead(
@@ -111,7 +120,7 @@ def look_ahead(
 ) -> tuple[dict[date, str], set[date]]:
     """The coming weeks as if every day gets cleared, and which days those are."""
     ahead = dict(story.days)
-    first = monday_of(now) + timedelta(7)
+    first = next_check(leave, now)
     todo = set()
     day = now
     while day < first + timedelta(7 * 10):
@@ -134,6 +143,11 @@ class Race:
     days: list[tuple[date, str]]
     monday: date
     tried: int = 0  # how many of the missed days had some cards done
+    safe: bool = False  # the grade can't go down this time, see Record.safe_on
+
+    def stay(self, level: int) -> int:
+        """How many cleared days keep the grade, or 0 if it can't be lost."""
+        return 0 if self.safe else NEEDED[level]
 
     def total(self, *states: str) -> int:
         return sum(state in states for _, state in self.days)
@@ -161,7 +175,7 @@ class Race:
 
     def near_drop(self, level: int) -> float:
         """How close the grade below is, from 0 to 1. At 1 it can't be avoided."""
-        if not level:
+        if not self.stay(level):
             return 0.0
         return min(1.0, (self.missed + self.before) / (WINDOW + 1 - NEEDED[level]))
 
@@ -174,7 +188,7 @@ def race(
 ) -> Race:
     """counts is how many cards were done each day, to tell which missed days were tried."""
     ahead, todo = look_ahead(story, leave, now)
-    sunday = monday_of(now) + timedelta(6)
+    sunday = next_check(leave, now) - ONE
     days = [
         (day, ahead[day] if day not in todo else TODAY if day == now else AHEAD)
         for day in window(ahead, sunday)
@@ -187,7 +201,7 @@ def race(
 
 def forecast(story: Story, leave: list[tuple[date, date]], level: int, now: date) -> Forecast:
     ahead, todo = look_ahead(story, leave, now)
-    first = monday_of(now) + timedelta(7)
+    first = next_check(leave, now)
 
     def look(monday: date) -> tuple[int, int]:
         """(already cleared, still to come) in the days that Monday counts"""
@@ -200,9 +214,12 @@ def forecast(story: Story, leave: list[tuple[date, date]], level: int, now: date
     to_next, soon = None, False
     if level < TOP:
         for week in range(10):
-            got, more = look(first + timedelta(7 * week))
+            monday = first + timedelta(7 * week)
+            if on_leave(leave, monday):
+                continue
+            got, more = look(monday)
             short = max(0, NEEDED[level + 1] - got)
             if short <= more:
-                to_next, soon = short, week == 0
+                to_next, soon = short, monday == monday_of(now) + timedelta(7)
                 break
-    return Forecast(to_next, soon, to_stay, coming - to_stay, level_for(have + coming))
+    return Forecast(to_next, soon, first, to_stay, coming - to_stay, level_for(have + coming))

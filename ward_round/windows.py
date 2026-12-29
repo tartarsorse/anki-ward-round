@@ -51,9 +51,9 @@ settings.</p>
 counts. Clearing one deck gets that ward stamped and shows you the way out, but the day waits
 for the rest. Once every deck is done, you're outside the hospital. To leave out decks you've
 stopped studying, see Days and decks in the settings. New cards you haven't started don't count against
-you.</p>
-<p>Once a day is cleared it stays cleared, even if more cards turn up later. If you finish on
-your phone, sync this computer the same day.</p>
+you, and neither do reviews held back by a deck's daily limit, as long as you've done some cards that day.</p>
+<p>Once a day is cleared it stays cleared, even if more cards turn up later. Days you
+finish on your phone count too, once both have synced. It looks back two weeks.</p>
 <h3>The chart</h3>
 <p>It shows about four months back and two ahead, or as you choose in the settings. Days you
 cleared are green. Days you studied but didn't clear are yellow, and still count as missed for your
@@ -64,17 +64,19 @@ more. Point at any day for the numbers.</p>
 <p>It is how many of the last {WINDOW} days you cleared: {
     ", ".join(f"{need} for {grade}" for grade, need in list(zip(GRADES, NEEDED))[1:])
 }. It's checked every Monday, so it moves once a week at most.</p>
+<p>You only ever drop one grade at a time, however long you were away. Then it can't drop again for
+two weeks, so you have time to catch up.</p>
 <p>The bar under the chart is the race for the {WINDOW} days that count on Monday. Days you
 clear fill it green from the left, and days you miss fill it red from the right, with
 yellow next to the red for those you studied but didn't clear. Green reaching the green arrow moves you up. Reach the yellow dashes and you keep your grade, but stop at the red
 arrow or before it and you drop.</p>
-<p>If you get fewer older cards right than your target, by more than 5 points over two weeks,
-you can't move up until that recovers. It never moves you down.</p>
+<p>Your recall on the monitor is only for you to see. It never changes your grade.</p>
 <h3>Shift swaps and leave</h3>
 <p>Seven days in a row earns a shift swap, and you can hold two. Miss a day and a swap keeps
 your streak going. The day still isn't a cleared one for your grade.</p>
 <p>Leave is for exams and placements. Those days are skipped when your grade and streak are
-counted.</p>"""
+counted, and your grade isn't checked on a Monday you're away. If you forgot to book it, you can
+add the days afterwards.</p>"""
 
 
 def nice(day: date) -> str:
@@ -83,6 +85,20 @@ def nice(day: date) -> str:
 
 def how_it_works() -> None:
     showText(HOW_IT_WORKS, type="html", title="How Ward Round works", minWidth=560)
+
+
+def joined(leave: list[tuple[date, date]]) -> list[tuple[date, date]]:
+    """In order, with any that overlap or touch made into one."""
+    found: list[tuple[date, date]] = []
+    for first, last in sorted(leave):
+        if found and first <= found[-1][1] + ONE:
+            found[-1] = (found[-1][0], max(last, found[-1][1]))
+        else:
+            found.append((first, last))
+    return found
+
+
+LISTED = 60  # days that leave stays in the window after it's over
 
 
 class LeaveWindow(QDialog):
@@ -94,12 +110,13 @@ class LeaveWindow(QDialog):
         self.now = today(mw.col)
         self.setWindowTitle("Leave")
         current = [(a, b) for a, b in record.leave if b >= self.now]
-        first, last = current[0] if current else (self.now, self.now + timedelta(6))
+        self.current = current[0] if current else None
+        first, last = self.current or (self.now, self.now + timedelta(6))
 
         layout = QVBoxLayout(self)
         about = QLabel(
             "Your grade and streak are paused while you're on leave. "
-            "Any day you clear anyway still counts."
+            "Any day you clear anyway still counts. Been away already? Pick the days you missed."
         )
         about.setWordWrap(True)
         layout.addWidget(about)
@@ -109,11 +126,12 @@ class LeaveWindow(QDialog):
         form.addRow("First day", self.first)
         form.addRow("Last day", self.last)
         layout.addLayout(form)
-        # Leave that has begun keeps its first day, and none can start in the past
-        self.first.setEnabled(first >= self.now)
-        self.first.setMinimumDate(min(first, self.now))
-        self.last.setMinimumDate(max(first, self.now))
+        self.first.setMinimumDate(record.start)
+        self.last.setMinimumDate(first)
         qconnect(self.first.dateChanged, self.last.setMinimumDate)
+        for taken in sorted(record.leave, reverse=True):
+            if taken[1] < self.now and taken[1] > self.now - timedelta(LISTED):
+                self.list_taken(layout, taken)
 
         buttons = QDialogButtonBox()
         buttons.addButton("Save", QDialogButtonBox.ButtonRole.AcceptRole)
@@ -143,10 +161,25 @@ class LeaveWindow(QDialog):
 
     def save(self) -> None:
         first, last = self.first.date().toPyDate(), self.last.date().toPyDate()
-        finished = [(a, b) for a, b in self.record.leave if b < self.now]
-        self.record.leave = [*finished, (first, last)]
+        others = [leave for leave in self.record.leave if leave != self.current]
+        self.record.leave = joined([*others, (first, last)])
         self.record.save()
         tooltip(f"On leave from {nice(first)} to {nice(last)}")
+        self.accept()
+
+    def list_taken(self, layout: QVBoxLayout, taken: tuple[date, date]) -> None:
+        """Leave that's over, with a way to take it back."""
+        line = QHBoxLayout()
+        line.addWidget(QLabel(f"Taken: {nice(taken[0])} to {nice(taken[1])}"), 1)
+        remove = QPushButton("Remove")
+        remove.setAutoDefault(False)
+        qconnect(remove.clicked, lambda: self.remove(taken))
+        line.addWidget(remove)
+        layout.addLayout(line)
+
+    def remove(self, taken: tuple[date, date]) -> None:
+        self.record.leave = [leave for leave in self.record.leave if leave != taken]
+        self.record.save()
         self.accept()
 
     def end_leave(self) -> None:

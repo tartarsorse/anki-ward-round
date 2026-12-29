@@ -49,7 +49,7 @@ from .previews import (
 )
 from .recall import target
 from .strip import sprite
-from .windows import LeaveWindow, PhoneWindow, how_it_works
+from .windows import PhoneWindow, how_it_works
 
 if TYPE_CHECKING:
     from . import Ward
@@ -861,9 +861,7 @@ class SettingsWindow(QDialog):
         return "None booked"
 
     def ask_leave(self, page: Page) -> None:
-        LeaveWindow(self.record, self).exec()
-        self.ward.chart.redraw()
-        self.ward.phone.send_quietly()
+        self.ward.ask_leave(self)
         page.refresh()
         page.preview.show_scene("")
 

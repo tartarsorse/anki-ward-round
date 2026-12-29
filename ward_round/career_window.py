@@ -16,11 +16,9 @@ from aqt.webview import AnkiWebView
 from . import career
 from .career import GRADES, TOP, Race
 from .chart import (
-    RECALL_HOLDS,
     STYLE,
     draw_race,
     label,
-    low_recall_before,
     plural,
     race_words,
     titled,
@@ -83,7 +81,7 @@ def career_page(record: Record) -> str:
     story = record.story()
     level = record.level
     counts = cards_per_day(mw.col, now - 60 * career.ONE)
-    race = career.race(story, record.leave, now, counts)
+    race = record.race(now, counts)
     tried = f'<span class="tried">{race.tried} part done</span>' if race.tried else ""
     cards = cards_ever(mw.col)
     package = mw.addonManager.addonFromModule(__name__)
@@ -171,8 +169,6 @@ def when(record: Record, race: Race, now: date) -> str:
     for first, last in record.leave:
         if first <= now <= last:
             return f"On leave until {last.day} {last:%B}. Your grade and streak are paused."
-    if record.level < TOP and low_recall_before(now + career.ONE):
-        return RECALL_HOLDS
     return f"Your grade is checked on Monday {race.monday.day} {race.monday:%B}."
 
 

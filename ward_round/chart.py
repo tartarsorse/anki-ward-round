@@ -18,11 +18,10 @@ from aqt.theme import theme_manager
 
 from . import career
 from .career import GRADES, Forecast, Race, Story
-from .days import Record, cards_coming, cards_per_day, today
+from .days import Record, answers_per_day, cards_coming, cards_per_day, today
 from .guard import Guarded, careful
 from .monitor import DAYS, Monitor
 from .options import chosen
-from .recall import recall_between
 
 # The ID card covers the oldest three or four. More weeks would make smaller
 # squares, as the width is fixed. How many are ahead is in the settings.
@@ -46,11 +45,6 @@ HEIGHT = ROW + 14
 
 # one per grade, matching the ID cards
 ACCENTS = ("#3f5594", "#4e968d", "#4a78c8", "#8a5cc4", "#d9952b")
-
-RECALL_HOLDS = (
-    "Your recall has been more than 5 points under your target over the last two "
-    "weeks, so you can't move up until it recovers."
-)
 
 STYLE = """
 <style>
@@ -283,7 +277,7 @@ def draw_race(
         + [("tried", "tried-some")] * race.tried
         + [("missed", "missed-line")] * (race.missed - race.tried)
     )
-    stay = career.NEEDED[level] if level else 0
+    stay = race.stay(level)
     up = career.NEEDED[level + 1] if level < career.TOP else 0
     parts = []
     for place, (state, fill) in enumerate(squares, 1):
@@ -321,7 +315,9 @@ def race_words(race: Race, level: int) -> str:
     )
     if level < career.TOP:
         words += f" The green arrow is the {career.NEEDED[level + 1]} that make you {career.a_grade(level + 1)}."
-    if level:
+    if race.safe:
+        words += f" You can't drop again this time, so you stay {career.a_grade(level)}."
+    elif level:
         words += (
             f" The yellow dashes are the {career.NEEDED[level]} that keep you {career.a_grade(level)}."
             " Stop at the red arrow or before it and you drop."
@@ -329,7 +325,7 @@ def race_words(race: Race, level: int) -> str:
     return f"{words} Checked on {label(race.monday)}."
 
 
-def whats_next(record: Record, ahead: Forecast, low_recall: bool, now: date) -> tuple[str, str]:
+def whats_next(record: Record, ahead: Forecast, now: date) -> tuple[str, str]:
     """(the short line beside the race, the longer one when pointed at)"""
     level = record.level
     grade = GRADES[level]
@@ -339,12 +335,13 @@ def whats_next(record: Record, ahead: Forecast, low_recall: bool, now: date) -> 
                 f"On leave until {last.day} {last:%b}",
                 "Your grade and streak are paused. Days you clear anyway still count.",
             )
-    if ahead.spare < 0:
+    safe = record.safe_on(ahead.monday)
+    if ahead.spare < 0 and not safe:
         return (
-            f"{GRADES[ahead.likely]} on Monday",
+            f"{GRADES[level - 1]} on Monday",
             f"{grade} takes {career.NEEDED[level]} of the 14 days before a Monday.",
         )
-    if ahead.to_stay and not ahead.spare:
+    if ahead.to_stay and not ahead.spare and not safe:
         return (
             f"{plural(ahead.to_stay, 'day')} to stay {grade}",
             f"Clear {ahead.to_stay} more by Sunday. {grade} takes "
@@ -355,13 +352,10 @@ def whats_next(record: Record, ahead: Forecast, low_recall: bool, now: date) -> 
         weeks = (now - since).days // 7 + 1
         return f"Week {weeks} as Consultant", f"Consultant since {label(since)} {since.year}."
     following = GRADES[level + 1]
-    if low_recall:
-        return (
-            "Recall is holding you",
-            RECALL_HOLDS,
-        )
     detail = f"{following} takes {career.NEEDED[level + 1]} of the 14 days before a Monday."
     if not ahead.to_next:
+        if not ahead.next_monday:
+            return f"{following} on {ahead.monday.day} {ahead.monday:%b}", detail
         return f"{following} on Monday", detail
     return f"{plural(ahead.to_next, 'day')} to {following}", detail
 
@@ -402,6 +396,7 @@ class Chart(Guarded):
         self.monitor = monitor  # drawn underneath
         self.record: Record | None = None
         self.closing: Callable[[], None] = lambda: None  # a last look at the record
+        self.before_sync: dict[date, int] | None = None  # answers on each past day
         self.unforced = False
         self.package = mw.addonManager.addonFromModule(__name__)
         self.files = Path(mw.addonManager.addonsFolder(self.package)) / "user_files"
@@ -410,6 +405,7 @@ class Chart(Guarded):
         # Not profile_did_open: Anki may draw the deck screen before that runs.
         gui_hooks.collection_did_load.append(self.on_open)
         gui_hooks.profile_will_close.append(self.on_close)
+        gui_hooks.sync_will_start.append(self.on_sync_start)
         gui_hooks.sync_did_finish.append(self.on_sync)
         gui_hooks.state_did_change.append(self.on_state)
         gui_hooks.state_will_change.append(self.on_leaving)
@@ -435,12 +431,22 @@ class Chart(Guarded):
             self.record = None
 
     @careful
+    def on_sync_start(self) -> None:
+        self.before_sync = answers_per_day(mw.col) if mw.col else None
+
+    @careful
     def on_sync(self) -> None:
         # reviews done on a phone arrive here
+        before, self.before_sync = self.before_sync, None
         if self.record and mw.col:
             self.record.col = mw.col
             self.record.load()
             self.record.check_today()
+            if before is not None:
+                after = answers_per_day(mw.col)
+                more = [day for day, count in after.items() if count > before.get(day, 0)]
+                if self.record.check_past(more):
+                    self.record.settle_again()
 
     @careful
     def on_state(self, new: str, old: str) -> None:
@@ -453,7 +459,7 @@ class Chart(Guarded):
             return
         left = self.record.check_today()
         # only here, so a grade never changes in the middle of a session
-        self.record.settle(low_recall_before)
+        self.record.settle()
         if panel := self.panel(left):
             self.keep_colours()
             content.stats += panel + MATCH_DECKS_JS
@@ -502,8 +508,8 @@ class Chart(Guarded):
         self.stats = draw_stats(story, counts, now, progress)
         level = record.level
         ahead = career.forecast(story, record.leave, level, now)
-        short, long = whats_next(record, ahead, low_recall_before(now + timedelta(1)), now)
-        race = career.race(story, record.leave, now, counts)
+        short, long = whats_next(record, ahead, now)
+        race = record.race(now, counts)
         news = draw_news(record, chosen.sex, art, now)
         card_note = (
             f"{GRADES[level]}. You've cleared {race.cleared} of the {career.WINDOW} days "
@@ -529,7 +535,3 @@ aria-label="Study chart for the last {WEEKS - chosen.ahead} weeks, with reviews 
     def redraw(self) -> None:
         if mw.state == "deckBrowser":
             mw.deckBrowser.refresh()
-
-
-def low_recall_before(day: date) -> bool:
-    return recall_between(mw.col, day - timedelta(career.WINDOW), day).low
