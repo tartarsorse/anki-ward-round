@@ -77,7 +77,7 @@ def scenario_finish():
     QTest.qWait(1100)
     note(sheet.summary)
     check(
-        "Today" in dict(sheet.summary.rows) and "Next grade" in dict(sheet.summary.rows),
+        "Today" in dict(sheet.summary.rows) and "Next rank" in dict(sheet.summary.rows),
         "whole day cleared",
     )
     screenshot("3_done")

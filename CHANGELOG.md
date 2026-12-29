@@ -2,6 +2,14 @@
 
 Versions up to 1.7.0 were made before Ward Round was shared.
 
+## 1.12.0
+
+- A new rank gets an announcement. When you're promoted or demoted, a question mark waits on your ID card, and clicking it plays what happened. Your card and uniform stay as they were until you do, or for a week. With the chart switched off, the question mark is over the doctor on the ward instead, and never interrupts.
+- Once you've cleared enough days for a new rank, a mystery badge appears beside the handover sheet. Click it to see the rank you'll have from Monday.
+- Pictures to share. The handover sheet has a Share button for a picture of your cleared ward, and each announcement ends in one too. You can save or copy them. They show your numbers, your rank and the date, and nothing from your cards.
+- Your career so far has a timeline of every change, with the reason for each. Click one to play it again.
+- Ranks you haven't reached yet are a secret, on the badges, the deck screen, the handover sheet and in the settings.
+
 ## 1.11.2
 
 - Finishing a deck to its own daily limit clears it. Reviews held back by the limit used to stop the day from ever counting, even though the sheet said the ward was clear.

@@ -32,7 +32,7 @@ from .handover import BOTH, OFF, Sheet, Summary
 from .motion import allowed
 from .options import chosen
 from .rounds import Round
-from .strip import COFFEE, WardStrip, pixel_font, reaction, sprite
+from .strip import COFFEE, WardStrip, pixel_font, reaction, silhouette, sprite
 
 STEP_MS = 1300
 BREAK_MS = 4500  # long enough to walk over, wave and sit down
@@ -227,16 +227,17 @@ class WardPreview(Preview):
 
 
 class DoctorPreview(Preview):
-    """You in every uniform, with the ID card you have now."""
+    """You in every uniform you've had, with the ID card you have now."""
 
-    def __init__(self, caption: Callable[[str], None], level: int) -> None:
+    def __init__(self, caption: Callable[[str], None], level: int, reached: int) -> None:
         super().__init__(caption)
-        self.level = level
+        self.level, self.reached = level, reached
 
     def play(self) -> None:
         following = self.level + 1
         if following < len(GRADES):
-            words = f"{GRADES[following]} takes {NEEDED[following]} cleared days out of {WINDOW}"
+            name = GRADES[following] if following <= self.reached else "The next rank"
+            words = f"{name} takes {NEEDED[following]} cleared days out of {WINDOW}"
         else:
             words = "You've reached the top"
         self.caption(words)
@@ -253,8 +254,8 @@ class DoctorPreview(Preview):
             QColor("#6a6458" if theme_manager.night_mode else "#dcdce6"),
         )
 
-        def stand(name: str, place: int, title: str, faint: bool) -> None:
-            picture = sprite(name)
+        def stand(name: str, place: int, title: str, faint: bool, secret: bool = False) -> None:
+            picture = silhouette(name, "#8d87a3") if secret else sprite(name)
             w, h = picture.width() * scale, picture.height() * scale
             middle = left + across * (place + 0.5)
             p.setOpacity(0.35 if faint else 1.0)
@@ -267,7 +268,9 @@ class DoctorPreview(Preview):
 
         stand(f"card{self.level}{chosen.sex}", 0, "Your ID card", False)
         for level, grade in enumerate(GRADES):
-            stand(f"doc{level}{chosen.sex}", level + 1, grade, level > self.level)
+            secret = level > self.reached
+            title = "?" if secret else grade
+            stand(f"doc{level}{chosen.sex}", level + 1, title, level > self.level, secret)
             if level == self.level:
                 middle = left + across * (level + 1.5)
                 p.fillRect(QRectF(middle - 26, floor + 30, 52, 4), QColor(ACCENTS[level]))

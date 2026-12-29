@@ -47,6 +47,7 @@ class Ward(Guarded):
         chosen.read(mw.addonManager.getConfig(__name__) or {})
         self.monitor = Monitor()
         self.chart = Chart(self.monitor)
+        self.chart.opened = self.on_news_opened
         self.handover = Handover()
         self.phone = Phone(self.chart, self.begun, self.shared_decks)
 
@@ -87,7 +88,7 @@ class Ward(Guarded):
                 # nothing left for now, so leave the finished ward on show
                 self.refresh(None)
                 self.set_background(None)
-                if self.finished and self.handover.show(self.chart.record):
+                if self.finished and self.handover.show(self.chart.news):
                     self.active = False  # the sheet takes the ward's place
                     self.update_visibility()
                 elif self.finished and chosen.confetti and allowed():
@@ -144,8 +145,21 @@ class Ward(Guarded):
                     bubble = COFFEE  # stop for a coffee until the next answer
             strip.coffee = chosen.coffee
             strip.level, strip.sex = self.chart.level, chosen.sex
+            self.mark_news()
             strip.show_round(new, bubble, healed, allowed())
         self.update_visibility()
+
+    def mark_news(self) -> None:
+        """A change of rank waits on the ID card, or here if the chart is switched off."""
+        news = self.chart.news
+        self.strip.news = bool(not chosen.chart and news and news.waiting())
+
+    @careful
+    def on_news_opened(self) -> None:
+        if self.strip:
+            self.strip.level = self.chart.level
+            self.mark_news()
+            self.strip.update()
 
     def shared_decks(self) -> set[int] | None:
         """The decks on the shared ward: those that count towards a cleared day."""
@@ -190,6 +204,7 @@ class Ward(Guarded):
     def get_strip(self) -> WardStrip:
         if not self.strip:
             strip = WardStrip(mw.form.centralwidget, self.stop)
+            strip.open_news = self.chart.open_news
             strip.set_size(chosen.size)
             strip.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
             strip.customContextMenuRequested.connect(
@@ -295,9 +310,11 @@ class Ward(Guarded):
         if self.chart.record and not self.chart.error:
             self.menu.addAction("Leave...").triggered.connect(lambda: self.ask_leave())
             self.menu.addAction("Your career so far").triggered.connect(
-                lambda: career_so_far(self.chart.record)
+                lambda: career_so_far(self.chart)
             )
-        self.menu.addAction("How it works").triggered.connect(lambda: how_it_works())
+        self.menu.addAction("How it works").triggered.connect(
+            lambda: how_it_works(self.chart.reached)
+        )
 
 
 # None if Ward Round is installed twice and this is the copy to delete

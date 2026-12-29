@@ -383,7 +383,9 @@ def scenario_grades():
         4: (back + 60, ()),
     }
     for lvl, (days, miss) in shows.items():
-        fresh(days, miss)
+        fresh(days, miss).settle()
+        if chart.news.waiting():
+            chart.news.open_waiting()
         if mw.state != "deckBrowser":
             mw.moveToState("deckBrowser")
         else:
@@ -397,12 +399,11 @@ def scenario_grades():
             and career.GRADES[lvl].upper() in p["text"],
             f"{career.GRADES[lvl]} card",
         )
-        check(("now" in p["text"]) == (lvl > 0), "news on the day")
         screenshot(f"grade{lvl}")
     record = fresh(back + 60, settled=mon, moves=was)
     mw.deckBrowser.refresh()
     QTest.qWait(900)
-    check("now" not in page()["text"], "no news later")
+    check("news" not in page()["text"].lower(), "no news later")
     screenshot("settled")
     for w, h in ((1280, 800), (900, 800), (600, 800)):
         mw.setGeometry(0, 0, w, h)
@@ -470,7 +471,7 @@ def scenario_grades():
     leave_window.end_leave()
     check(record.leave[-1] == (now - timedelta(2), now - one), "days already taken stay leave")
     check(sum(career_window.held_for(record, now).values()) > 0, "time at each grade")
-    for f in (lambda: career_window.career_so_far(record), windows.how_it_works):
+    for f in (lambda: career_window.career_so_far(ward.chart), windows.how_it_works):
         seen = []
 
         def look():
@@ -557,7 +558,7 @@ def scenario_race():
             window.reject()
 
         QTimer.singleShot(300, look)
-        career_window.career_so_far(record)
+        career_window.career_so_far(ward.chart)
         note(name, race.cleared, race.to_play, race.missed, race.before, got)
         check(got and not got[0]["over"], f"{name}: the window fits")
         return race, got[0]
@@ -565,18 +566,16 @@ def scenario_race():
     so_far = 7 + now.weekday()
     race, seen = show("registrar", 3, [i for i in range(so_far) if i != 2])
     check(
-        [b[0] for b in seen["shown"]] == ["card2.png", "card3.png", "card4.png"]
+        [b and b[0] for b in seen["shown"]] == ["card2.png", "card3.png", None]
         and seen["shown"][1][1] == 1
-        and all(b[2] for b in seen["shown"])
+        and all(b[2] for b in seen["shown"][:2])
         and "REGISTRAR" in seen["text"].upper(),
-        "three badges",
+        "two badges, and one not reached yet",
     )
-    check(race.near_next(3) == min(1, race.cleared / 13), "the next badge fades in")
     race, seen = show("dropping", 2, [])
     check(
         race.near_drop(2) == 1 and seen["shown"][0][1] == 1, "the drop badge is solid at the ring"
     )
-    check(seen["shown"][2][1] == 0.15, "and the next one faint")
     race, seen = show("student", 0, [so_far - 1], start=now.weekday() + 3)
     check(seen["shown"][0] is None and race.before, "no grade below Med Student")
     dark(True)
@@ -618,7 +617,7 @@ def scenario_tried():
         return found
 
     chart = fills(ward.chart.panel(0))
-    window = fills(career_window.career_page(record))
+    window = fills(career_window.career_page(ward.chart.news, []))
     for back, fill, words in (
         (1, "few", "no cards done, day cleared"),
         (2, "tried-few", "20 cards done, not cleared"),

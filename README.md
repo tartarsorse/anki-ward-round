@@ -28,8 +28,16 @@ Every five cards you get right is one patient seen. Ward Round never changes you
 **When you finish**
 
 - A stamped handover sheet and some confetti.
+- A **Share** button that makes a picture of your cleared ward to save or copy. It has your numbers and the date, and nothing from your cards.
 
-<img src="images/handover.png" width="500" alt="The handover sheet stamped Ward Clear, with the doctor outside the hospital">
+**When your rank changes**
+
+- A question mark on your ID card. Click it to see whether you've been promoted or demoted, and share that too if you like. You'll also hear early once you've cleared enough days for Monday.
+- Ranks you haven't reached yet stay a secret.
+
+<img src="images/share.png" width="600" alt="Three pictures to share: a cleared ward, a new rank from Monday, and a promotion to Registrar">
+
+<img src="images/handover.png" width="500" alt="The handover sheet stamped Ward Clear, with a Share button and a mystery badge over the doctor, outside the hospital">
 
 The pictures use practice decks.
 
@@ -47,9 +55,9 @@ Anki keeps that copy up to date. You can also [build it](#development) from this
 
 Go to **Tools > Ward Round > Settings**. You can change the ward's size, cards to a patient, coffee breaks, your doctor, what's on the deck screen and which decks count. Nearly every choice has a live preview.
 
-**Tools > Ward Round > Your career so far** shows how close you are to the next grade, and to dropping one.
+**Tools > Ward Round > Your career so far** shows how close you are to the next rank, and to dropping one, with a timeline of every change.
 
-<img src="images/career.png" width="450" alt="The career window, with a Registrar's ID card between a faded Resident card and a brighter Consultant card, above the race bar">
+<img src="images/career.png" width="450" alt="The career window, with a Registrar's ID card between a faded Resident card and a blank one with a question mark, above the race bar">
 
 **Tools > Ward Round > How it works** explains grades, shift swaps and leave. The same options are described in [config.md](ward_round/config.md) if you'd rather edit them by hand.
 
@@ -89,6 +97,7 @@ On Linux, install `xvfb` to run them without windows opening. Code is checked an
 | --- | --- |
 | `ward_round/` | The add-on |
 | `ward_round/options.py` | Every setting. A new one starts here |
+| `ward_round/web/pictures.js` | Draws the pictures to share and their animations |
 | `ward_round/handover.py` | The handover sheet. The note at the top says how to add a background |
 | `tests/` | The scenarios, and the script that runs them |
 

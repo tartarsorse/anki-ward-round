@@ -40,7 +40,7 @@ def scenario_demo():
     deck(12, 41, 2, "Anatomy")
     deck(8, 27, 2, "Pharmacology")
     col.decks.select(did)
-    gone = {b for b in range(24, 182) if rng.random() < 0.08} | {9, 16}
+    gone = {b for b in range(38, 182) if rng.random() < 0.08} | {9, 16}
     spec = []
     for b in range(1, 182):
         if b in gone:
@@ -101,7 +101,7 @@ def scenario_career():
         window.reject()
 
     QTimer.singleShot(300, look)
-    career_so_far(ward.chart.record)
+    career_so_far(ward.chart)
 
 
 def scenario_window():
