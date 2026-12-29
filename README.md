@@ -79,6 +79,8 @@ python tests/run.py          # everything
 python tests/run.py coffee   # one scenario
 ```
 
+Anki versions before 25.07 come with Python 3.9, so test with that as well as a newer Python: `--python` takes the path of any Python with Anki installed.
+
 On Linux, install `xvfb` to run them without windows opening. Code is checked and formatted with [Ruff](https://docs.astral.sh/ruff/).
 
 | Where | What |

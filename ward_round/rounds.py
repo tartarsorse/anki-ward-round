@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from functools import cache
+from typing import Optional
 
 from .options import chosen
 
@@ -245,7 +246,9 @@ def steps_today(preset: dict) -> int:
 # A card on its way round the ward: is it new, the points before it, its worth.
 # The first is None for a card that was in learning already. It could turn up
 # anywhere, so it counts on whichever ward the doctor is on when it does.
-Placed = tuple[bool | None, int, int]
+# Optional, as "bool | None" outside an annotation stops Python 3.9 loading this,
+# and Anki came with 3.9 until 25.07.
+Placed = tuple[Optional[bool], int, int]
 
 
 def answered(turns: list[Turn]) -> list[Placed]:
