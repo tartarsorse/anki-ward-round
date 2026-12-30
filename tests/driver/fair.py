@@ -13,6 +13,7 @@ import ward_round.days as day_records
 import ward_round.handover as handover
 import ward_round.windows as windows
 from ward_round import ward
+from ward_round.news import News
 
 from .helpers import answer, begin, check, deck, faults, note, options, page, play, screenshot
 
@@ -252,8 +253,12 @@ def scenario_away():
         ahead.monday == coming + timedelta(7) and not ahead.next_monday,
         f"checked on the Monday after: {ahead}",
     )
-    words = handover.next_grade(record, record.story(), now)
-    check("Monday" not in words[1] and str(ahead.monday.day) in words[1], f"the sheet: {words}")
+    words = handover.next_rank(News(record), record.story(), now)
+    check(words == ("Next rank", "?"), f"the sheet keeps it a secret: {words}")
+    news = News(record)
+    news.open_coming(news.coming())
+    words = handover.next_rank(news, record.story(), now)
+    check("Monday" not in words[1] and str(ahead.monday.day) in words[1], f"then: {words}")
     check(not faults(), "no fault")
 
 

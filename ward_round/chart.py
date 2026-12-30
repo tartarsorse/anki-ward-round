@@ -13,7 +13,7 @@ from pathlib import Path
 from statistics import median
 
 from aqt import gui_hooks, mw
-from aqt.qt import QWebEngineSettings
+from aqt.qt import QTimer, QWebEngineSettings
 from aqt.theme import theme_manager
 
 from . import career
@@ -21,7 +21,10 @@ from .career import GRADES, Forecast, Race, Story
 from .days import Record, answers_per_day, cards_coming, cards_per_day, today
 from .guard import Guarded, careful
 from .monitor import DAYS, Monitor
+from .motion import allowed
+from .news import News
 from .options import chosen
+from .share import rank_change
 
 # The ID card covers the oldest three or four. More weeks would make smaller
 # squares, as the width is fixed. How many are ahead is in the settings.
@@ -66,15 +69,10 @@ width:518px;max-width:100%%;margin:22px auto 0;font:22px/1.2 'Ward Round',Arial,
 #ward-round .stats{text-align:center;text-wrap:balance;text-transform:uppercase;
 font-size:18px;margin:6px 0 20px}
 #ward-round .stats b{display:block;font-weight:normal;color:var(--wr-strong)}
-#ward-round .news{display:flex;align-items:flex-end;justify-content:center;gap:16px;margin-bottom:4px;
-font-size:26px;color:var(--wr-strong)}
-#ward-round .news img{height:76px;image-rendering:pixelated}
-#ward-round .news img.spark{height:22px;align-self:center;animation:wr-spark 1.6s steps(2) 6}
-#ward-round .news p{margin:0 0 14px}
-#ward-round .news small{display:block;font-size:18px;color:var(--wr-text)}
-#ward-round .new-card{animation:wr-clip .5s .3s both cubic-bezier(.3,1.5,.6,1)}
-@keyframes wr-spark{50%%{opacity:.15}}
-@keyframes wr-clip{from{transform:translateY(-60px);opacity:0}}
+#ward-round .ask{cursor:pointer}
+#ward-round .ask:focus-visible{outline:3px solid var(--wr-stay)}
+#ward-round .ask .mark{animation:wr-bob 1.1s steps(6) infinite}
+@keyframes wr-bob{50%%{transform:translateY(-5px)}}
 @media (prefers-reduced-motion:reduce){#ward-round *{animation:none!important}}
 </style>"""
 
@@ -236,9 +234,25 @@ def square(
     return "empty", "empty-line", studied
 
 
-def draw_card(who: str, art: str, extra: str = "") -> str:
+def draw_card(who: str, art: str) -> str:
     """who is the grade's number, then "F" for the female doctor."""
-    return f'<image href="{art}/card{who}.png" x="{CARD_X}" y="0" width="{CARD_W}" height="{CARD_H}"{extra}/>'
+    return (
+        f'<image href="{art}/card{who}.png" x="{CARD_X}" y="0" width="{CARD_W}" height="{CARD_H}"/>'
+    )
+
+
+OPEN_NEWS = "wardRound:news"
+CLICK_FOR_NEWS = (
+    f""" class="ask" role="button" tabindex="0" onclick="pycmd('{OPEN_NEWS}')" """
+    f"""onkeydown="if(event.key==='Enter')pycmd('{OPEN_NEWS}')\""""
+)
+
+
+def draw_ask(art: str) -> str:
+    """The question mark over an ID card with news."""
+    size, moving = 48, "mark" if allowed() else ""
+    x = CARD_X + CARD_W - size + 12
+    return f'<image class="{moving}" href="{art}/ask.png" x="{x}" y="0" width="{size}" height="{size}"/>'
 
 
 # Over the race, as pixels
@@ -314,7 +328,7 @@ def race_words(race: Race, level: int) -> str:
         f"{race.cleared} cleared, {race.to_play} to play, {tried}{race.missed - race.tried} missed."
     )
     if level < career.TOP:
-        words += f" The green arrow is the {career.NEEDED[level + 1]} that make you {career.a_grade(level + 1)}."
+        words += f" The green arrow is the {career.NEEDED[level + 1]} that take you up a rank."
     if race.safe:
         words += f" You can't drop again this time, so you stay {career.a_grade(level)}."
     elif level:
@@ -325,10 +339,12 @@ def race_words(race: Race, level: int) -> str:
     return f"{words} Checked on {label(race.monday)}."
 
 
-def whats_next(record: Record, ahead: Forecast, now: date) -> tuple[str, str]:
+def whats_next(record: Record, news: News, ahead: Forecast, now: date) -> tuple[str, str]:
     """(the short line beside the race, the longer one when pointed at)"""
     level = record.level
     grade = GRADES[level]
+    if news.waiting():
+        return "News on your ID card", "Your rank has changed. Click your ID card to see."
     for first, last in record.leave:
         if first <= now <= last:
             return (
@@ -351,29 +367,13 @@ def whats_next(record: Record, ahead: Forecast, now: date) -> tuple[str, str]:
         since = record.moves[-1][0] if record.moves else record.start
         weeks = (now - since).days // 7 + 1
         return f"Week {weeks} as Consultant", f"Consultant since {label(since)} {since.year}."
-    following = GRADES[level + 1]
+    following = news.next_name() or "Next rank"
     detail = f"{following} takes {career.NEEDED[level + 1]} of the 14 days before a Monday."
     if not ahead.to_next:
         if not ahead.next_monday:
             return f"{following} on {ahead.monday.day} {ahead.monday:%b}", detail
         return f"{following} on Monday", detail
-    return f"{plural(ahead.to_next, 'day')} to {following}", detail
-
-
-def draw_news(record: Record, sex: str, art: str, now: date) -> str:
-    """A new ID card gets a moment of its own on the day it arrives."""
-    if not record.moves or record.moves[-1][2] != now:
-        return ""
-    level = record.level
-    before = record.moves[-2][1] if len(record.moves) > 1 else 0
-    if level < before:
-        return ""  # a step down is on the card, no need for an announcement
-    spark = f'<img class="spark" src="{art}/spark.png" alt="">'
-    return (
-        f'<div class="news">{spark}<img src="{art}/doc{level}{sex}.png" alt="">'
-        f"<p>You're {career.a_grade(level)} now<small>New ID card, new uniform on the ward."
-        f"</small></p>{spark}</div>"
-    )
+    return f"{plural(ahead.to_next, 'day')} to {news.next_name() or 'next rank'}", detail
 
 
 def draw_stats(story: Story, counts: dict[date, int], now: date, progress: Progress) -> str:
@@ -395,12 +395,13 @@ class Chart(Guarded):
     def __init__(self, monitor: Monitor) -> None:
         self.monitor = monitor  # drawn underneath
         self.record: Record | None = None
+        self.opened: Callable[[], None] = lambda: None  # once news has been looked at
         self.closing: Callable[[], None] = lambda: None  # a last look at the record
         self.before_sync: dict[date, int] | None = None  # answers on each past day
         self.unforced = False
         self.package = mw.addonManager.addonFromModule(__name__)
         self.files = Path(mw.addonManager.addonsFolder(self.package)) / "user_files"
-        mw.addonManager.setWebExports(__name__, r"art/.*\.(ttf|png)")
+        mw.addonManager.setWebExports(__name__, r"(art/.*\.(ttf|png)|web/.*\.js)")
 
         # Not profile_did_open: Anki may draw the deck screen before that runs.
         gui_hooks.collection_did_load.append(self.on_open)
@@ -411,15 +412,25 @@ class Chart(Guarded):
         gui_hooks.state_will_change.append(self.on_leaving)
         gui_hooks.theme_did_change.append(self.on_theme)
         gui_hooks.deck_browser_will_render_content.append(self.on_render)
+        gui_hooks.webview_did_receive_js_message.append(self.on_message)
+
+    @property
+    def news(self) -> News | None:
+        return News(self.record) if self.record else None
 
     @property
     def level(self) -> int:
-        return self.record.level if self.record else 0
+        return self.news.level if self.news else 0
+
+    @property
+    def reached(self) -> int:
+        return self.news.reached if self.news else 0
 
     @careful
     def on_open(self, col) -> None:
         name = mw.pm.name.encode("utf-8").hex()  # any profile name is a safe file name
         self.record = Record(col, self.files / f"days-{name}.json")
+        self.news.begin()
 
     @careful
     def on_close(self) -> None:
@@ -441,6 +452,7 @@ class Chart(Guarded):
         if self.record and mw.col:
             self.record.col = mw.col
             self.record.load()
+            self.news.begin()
             self.record.check_today()
             if before is not None:
                 after = answers_per_day(mw.col)
@@ -463,6 +475,25 @@ class Chart(Guarded):
         if panel := self.panel(left):
             self.keep_colours()
             content.stats += panel + MATCH_DECKS_JS
+
+    def on_message(self, handled: tuple, message: str, _context) -> tuple:
+        if message != OPEN_NEWS:
+            return handled
+        # once the page has its answer, as the window waits to be closed
+        QTimer.singleShot(0, self.open_news)
+        return True, None
+
+    @careful
+    def open_news(self) -> None:
+        """Play a change of rank, and only then change the ID card."""
+        change = self.news.waiting() if self.news else None
+        if not change:
+            return
+        window = rank_change(self.news, change, today(mw.col))
+        self.news.open_waiting()
+        window.exec()
+        self.opened()
+        self.redraw()
 
     def panel(self, left: int) -> str:
         """Everything under the decks, or nothing if it's all switched off."""
@@ -506,18 +537,22 @@ class Chart(Guarded):
         coming = cards_coming(mw.col, now + timedelta(7 * chosen.ahead + 6))
         progress = Progress(record.done_today(), left, now in record.cleared)
         self.stats = draw_stats(story, counts, now, progress)
-        level = record.level
+        level = self.news.level
         ahead = career.forecast(story, record.leave, level, now)
-        short, long = whats_next(record, ahead, now)
+        short, long = whats_next(record, self.news, ahead, now)
         race = record.race(now, counts)
-        news = draw_news(record, chosen.sex, art, now)
         card_note = (
             f"{GRADES[level]}. You've cleared {race.cleared} of the {career.WINDOW} days "
             "that count on Monday."
         )
-        extra = ' class="new-card"' if news else ""
-        card = titled(card_note, draw_card(f"{level}{chosen.sex}", art, extra))
-        return f"""{news}<svg viewBox="0 0 {WIDTH} {HEIGHT}" role="img"
+        card = draw_card(f"{level}{chosen.sex}", art)
+        if self.news.waiting():
+            card = titled(
+                "Your rank has changed. Click to see", card + draw_ask(art), CLICK_FOR_NEWS
+            )
+        else:
+            card = titled(card_note, card)
+        return f"""<svg viewBox="0 0 {WIDTH} {HEIGHT}" role="img"
 aria-label="Study chart for the last {WEEKS - chosen.ahead} weeks, with reviews due in the next {chosen.ahead}. {GRADES[level]}. {race_words(race, level)} {short}. Streak {story.streak}.">
 {draw_board(story, counts, coming, record.leave, now, progress)}{card}
 <text x="0" y="{ROW}" style="fill:var(--wr-strong);font-size:25px">{GRADES[level].upper()}</text>

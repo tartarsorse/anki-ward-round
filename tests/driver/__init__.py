@@ -8,7 +8,17 @@ import aqt.webview
 from aqt import gui_hooks, mw
 from aqt.qt import QTimer
 
-from . import beds, deck_screen, fair, finish, phone_widgets, pictures, settings_window, ward
+from . import (
+    announcements,
+    beds,
+    deck_screen,
+    fair,
+    finish,
+    phone_widgets,
+    pictures,
+    settings_window,
+    ward,
+)
 from .helpers import LOG, OUTPUT, note
 
 # Anki shows this by itself if its finished page goes away while still loading,
@@ -18,7 +28,17 @@ SCENARIO = os.environ["WARD_ROUND_SCENARIO"]
 PREFIX = "scenario_"
 SCENARIOS = {
     name[len(PREFIX) :]: run
-    for module in (ward, beds, deck_screen, fair, finish, settings_window, phone_widgets, pictures)
+    for module in (
+        announcements,
+        ward,
+        beds,
+        deck_screen,
+        fair,
+        finish,
+        settings_window,
+        phone_widgets,
+        pictures,
+    )
     for name, run in vars(module).items()
     if name.startswith(PREFIX)
 }

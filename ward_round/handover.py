@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass
+from datetime import date
 
 from aqt import colors, mw
 from aqt.qt import (
@@ -12,6 +14,7 @@ from aqt.qt import (
     QFontMetricsF,
     QPainter,
     QPen,
+    QPointF,
     QRectF,
     QSizePolicy,
     Qt,
@@ -21,14 +24,17 @@ from aqt.qt import (
 from aqt.theme import theme_manager
 
 from . import career
+from .chart import ACCENTS
 from .confetti import Confetti
-from .days import DAY, Record, today
+from .days import DAY, today
 from .guard import Guarded, careful
 from .motion import allowed
+from .news import Change, News
 from .options import chosen
 from .place import put_under_page
 from .rounds import LEARNING
-from .strip import pixel_font, sprite
+from .share import PictureWindow, rank_change, ward_clear
+from .strip import pixel_font, silhouette, sprite
 
 # To add a background, draw a 280 x 144 picture with see-through surroundings,
 # save it as art/end_<name>.png with a dark one as art/end_<name>N.png, and
@@ -49,19 +55,27 @@ STAMP = "WARD CLEAR"
 STAMP_STEPS = 7
 STAMP_MS = 350
 STAMP_WAIT_MS = 500
+SHARE = QRectF(94, 125, 47, 13)
+BADGE = QRectF(154, 30, 30, 47)  # a new rank, over the doctor's head
+BOB_MS = 180
+BOBS = (0, -1, -2, -2, -1, 0, 1, 1)
 
 
 @dataclass(frozen=True)
 class Summary:
     rows: list[tuple[str, str]]
     cleared: bool  # the whole day, not only this deck
+    # for the picture to share
+    cards: int = 0
+    right: str = ""  # first time, as a percentage
+    streak: int = 0
 
 
 def patients(cards: int) -> int:
     return -(-cards // chosen.pace)
 
 
-def summarise(col, record: Record) -> Summary:
+def summarise(col, news: News) -> Summary:
     """Today's numbers, over every deck."""
     since = (col.sched.day_cutoff - DAY) * 1000
     # Counted as on the ward, where a learning card counts each time it's right.
@@ -87,6 +101,7 @@ select count(), sum(ease > 1), sum(new and queue in (2, 3) and due = ?) from (
         col.sched.today + 1,
         since,
     )
+    record = news.record
     left = record.check_today()
     now = today(col)
     story = record.story()
@@ -103,23 +118,24 @@ select count(), sum(ease > 1), sum(new and queue in (2, 3) and due = ?) from (
     cleared = now in record.cleared
     if cleared:
         rows.append(("Today", "Day cleared"))
-        rows.append(next_grade(record, story, now))
+        rows.append(next_rank(news, story, now))
     else:
         rows.append(("Still due elsewhere", f"{left:,} card{'' if left == 1 else 's'}"))
-    return Summary(rows, cleared)
+    percent = f"{100 * (right or 0) // seen}%" if seen else ""
+    return Summary(rows, cleared, (ed or 0) + (ward or 0), percent, story.streak)
 
 
-def next_grade(record: Record, story: career.Story, now) -> tuple[str, str]:
-    level = record.level
-    ahead = career.forecast(story, record.leave, level, now)
-    if ahead.to_next is None:
-        return "Grade", career.GRADES[level]
-    following = career.GRADES[level + 1]
-    if not ahead.to_next:
-        if not ahead.next_monday:
-            return "Next grade", f"{following}, {ahead.monday.day} {ahead.monday:%b}"
-        return "Next grade", f"{following}, Monday"
-    return "Next grade", f"{following}, {ahead.to_next} to go"
+def next_rank(news: News, story: career.Story, now: date) -> tuple[str, str]:
+    record = news.record
+    if coming := news.coming():
+        name = career.GRADES[coming.level]
+        return "Next rank", f"{name}, {news.starts(coming)}" if news.is_open(coming) else "?"
+    ahead = career.forecast(story, record.leave, record.level, now)
+    if ahead.to_next is None or news.waiting():
+        return "Rank", career.GRADES[news.level]
+    if name := news.next_name():
+        return "Next rank", f"{name}, {ahead.to_next} to go"
+    return "Next rank", f"{ahead.to_next} day{'' if ahead.to_next == 1 else 's'} to go"
 
 
 class Sheet(QWidget):
@@ -132,6 +148,14 @@ class Sheet(QWidget):
         self.sex = ""  # "F" for the female doctor
         self.confetti = Confetti(self, self.update)
         self.sheet_height = HEIGHT
+        self.share: Callable[[], None] = lambda: None
+        self.open_badge: Callable[[], None] = lambda: None
+        self.coming: Change | None = None  # a new rank that's certain
+        self.coming_from = ""  # MONDAY, or its date, once it has been opened
+        self._bob = 0
+        self._bobbing = QTimer(self)
+        self._bobbing.setInterval(BOB_MS)
+        self._bobbing.timeout.connect(self._float)
         self._step = STAMP_STEPS
         self._confetti_next = False
         self._timer = QTimer(self)
@@ -140,6 +164,7 @@ class Sheet(QWidget):
         self.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Fixed)
         self.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.setAccessibleName("Handover sheet")
+        self.setMouseTracking(True)
         mw.installEventFilter(self)
         self.hide()
 
@@ -161,6 +186,41 @@ class Sheet(QWidget):
             self.confetti.throw(0, WIDTH, HEIGHT)
         self._confetti_next = animate and confetti  # as the stamp lands
         self.update()
+
+    def show_coming(self, coming: Change | None, starts: str, animate: bool) -> None:
+        """The badge of a new rank. It's a mystery while starts is empty."""
+        self.coming, self.coming_from = coming, starts
+        self._bob = 0
+        if coming and not starts and animate:
+            self._bobbing.start()
+        else:
+            self._bobbing.stop()
+        self.update()
+
+    def _float(self) -> None:
+        if not self.isVisible():
+            self._bobbing.stop()
+        self._bob = (self._bob + 1) % len(BOBS)
+        self.update()
+
+    def under(self, event) -> Callable[[], None] | None:
+        """What a click there would do."""
+        scale = self.sheet_height / HEIGHT
+        at = event.position()
+        spot = QPointF((at.x() - (self.width() - WIDTH * scale) / 2) / scale, at.y() / scale)
+        if self.summary and self.summary.cards and SHARE.contains(spot):
+            return self.share
+        if self.coming and BADGE.adjusted(-3, -3, 3, 3).contains(spot):
+            return self.open_badge
+        return None
+
+    def mouseMoveEvent(self, event) -> None:
+        shape = Qt.CursorShape
+        self.setCursor(shape.PointingHandCursor if self.under(event) else shape.ArrowCursor)
+
+    def mouseReleaseEvent(self, event) -> None:
+        if event.button() == Qt.MouseButton.LeftButton and (act := self.under(event)):
+            QTimer.singleShot(0, act)
 
     def eventFilter(self, _watched, event) -> bool:
         if event.type() == QEvent.Type.Resize and self.isVisible():
@@ -240,9 +300,43 @@ class Sheet(QWidget):
             if i < len(rows) - 1:
                 p.fillRect(QRectF(26, line.bottom() - 0.4, 104, 0.7), QColor("#efe6d4"))
 
+        if self.summary.cards:
+            box(SHARE.adjusted(1, 1, -1, -1), "#f4c65a")
+            p.fillRect(
+                QRectF(SHARE.x() + 1, SHARE.y() + 1, SHARE.width() - 2, 1), QColor("#ffe39a")
+            )
+            p.setPen(ink)
+            p.setFont(font(11))
+            p.drawText(SHARE, Qt.AlignmentFlag.AlignCenter, "Share")
+        if self.coming:
+            self._draw_badge(p, font, paper)
         if self._step >= 0:
             self._draw_stamp(p, font(13), paper)
         self.confetti.draw(p)
+
+    def _draw_badge(self, p: QPainter, font: Callable[[float], QFont], paper: QColor) -> None:
+        name = f"card{self.coming.level}{self.sex}"
+        if not self.coming_from:
+            top = BADGE.y() + BOBS[self._bob]
+            colour = "#7c7694" if theme_manager.night_mode else "#8d87a3"
+            p.drawImage(QPointF(BADGE.x(), top), silhouette(name, colour))
+            p.drawImage(QRectF(BADGE.right() - 11, top - 3, 15, 15), sprite("ask"))
+            return
+        p.drawImage(BADGE.topLeft(), sprite(name))
+        colour = QColor(ACCENTS[self.coming.level])
+        width = QFontMetricsF(font(9)).horizontalAdvance(self.coming_from) + 6
+        rect = QRectF(-width / 2, -10, width, 20)
+        p.save()
+        p.translate(BADGE.center().x(), BADGE.y() + 29)
+        p.rotate(6)
+        p.fillRect(rect, paper)
+        p.setPen(QPen(colour, 1.2))
+        p.drawRect(rect)
+        p.setFont(font(9))
+        half = QRectF(rect.x(), rect.y() + 1, width, 9)
+        p.drawText(half, Qt.AlignmentFlag.AlignCenter, "FROM")
+        p.drawText(half.translated(0, 8.5), Qt.AlignmentFlag.AlignCenter, self.coming_from)
+        p.restore()
 
     def _draw_stamp(self, p: QPainter, font: QFont, paper: QColor) -> None:
         red = QColor("#c8403c")
@@ -266,25 +360,59 @@ class Sheet(QWidget):
 class Handover(Guarded):
     def __init__(self) -> None:
         self.sheet: Sheet | None = None
+        self.news: News | None = None
+        self.window: PictureWindow | None = None
 
     @careful
-    def show(self, record: Record | None) -> bool | None:
+    def show(self, news: News | None) -> bool | None:
         """True if the sheet is up."""
-        if chosen.finish == OFF or not record:
+        if chosen.finish == OFF or not news:
             return False
-        summary = summarise(mw.col, record)
+        self.news = news
+        summary = summarise(mw.col, news)
         if not self.sheet:
             self.sheet = Sheet(mw.form.centralwidget, self.stop)
+            self.sheet.share, self.sheet.open_badge = self.share, self.open_badge
         put_under_page(self.sheet)
         self.sheet.sex = chosen.sex
         self.sheet.show_summary(
             summary,
             chosen.finish,
-            record.level,
+            news.level,
             allowed(),
             chosen.confetti and allowed(),
         )
+        self.show_coming()
         return True
+
+    def show_coming(self) -> None:
+        coming = self.news.coming()
+        is_open = coming and self.news.is_open(coming)
+        starts = self.news.starts(coming).upper() if is_open else ""
+        self.sheet.show_coming(coming, starts, allowed())
+
+    def look(self, window: PictureWindow) -> None:
+        self.window = window
+        window.exec()
+        self.window = None
+
+    @careful
+    def share(self) -> None:
+        """The picture of the ward, whatever else there is to open."""
+        done = self.sheet.summary
+        day = today(mw.col)
+        self.look(ward_clear(self.news.level, day, done.cards, done.right, done.streak))
+
+    @careful
+    def open_badge(self) -> None:
+        coming = self.news.coming()
+        if not coming:
+            return
+        self.look(rank_change(self.news, coming, today(mw.col)))
+        self.news.open_coming(coming)
+        if self.sheet.isVisible():
+            self.sheet.summary = summarise(mw.col, self.news)
+            self.show_coming()
 
     @careful
     def hide(self) -> None:

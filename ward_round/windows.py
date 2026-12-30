@@ -23,7 +23,7 @@ from aqt.qt import (
 )
 from aqt.utils import openLink, showText, tooltip
 
-from .career import GRADES, NEEDED, ONE, WINDOW
+from .career import GRADES, NEEDED, ONE, TOP, WINDOW
 from .days import Record, today
 from .options import chosen
 
@@ -61,11 +61,15 @@ grade. Both get darker with more cards. Red is a day with no cards done.</p>
 <p>On days still to come, a dot shows how many reviews are due so far, and a bigger dot means
 more. Point at any day for the numbers.</p>
 <h3>Your grade</h3>
-<p>It is how many of the last {WINDOW} days you cleared: {
-    ", ".join(f"{need} for {grade}" for grade, need in list(zip(GRADES, NEEDED))[1:])
-}. It's checked every Monday, so it moves once a week at most.</p>
+<p>It is how many of the last {WINDOW} days you cleared: NEEDED_FOR_EACH. It's checked every Monday, so it moves once a week at most.</p>
 <p>You only ever drop one grade at a time, however long you were away. Then it can't drop again for
 two weeks, so you have time to catch up.</p>
+<p>A question mark on your ID card means your rank has changed. Click it to see. Once you've cleared
+enough days for a new rank, there's one beside the handover sheet too, and the rank is yours from
+the next check. Ranks you haven't reached yet stay a secret. Go back over every change in
+Tools &gt; Ward Round &gt; Your career so far.</p>
+<p>You can save or copy a picture of any of them to share, and one of your cleared ward from the
+Share button on the handover sheet. They have your numbers, your rank and the date, and nothing from your cards.</p>
 <p>The bar under the chart is the race for the {WINDOW} days that count on Monday. Days you
 clear fill it green from the left, and days you miss fill it red from the right, with
 yellow next to the red for those you studied but didn't clear. Green reaching the green arrow moves you up. Reach the yellow dashes and you keep your grade, but stop at the red
@@ -83,8 +87,19 @@ def nice(day: date) -> str:
     return f"{day.day} {day:%B} {day.year}"
 
 
-def how_it_works() -> None:
-    showText(HOW_IT_WORKS, type="html", title="How Ward Round works", minWidth=560)
+def how_it_works(reached: int = TOP) -> None:
+    """reached is the highest rank so far, as the ones above it are a secret."""
+    needed = ", ".join(
+        f"{need} for {GRADES[level] if level <= reached else 'the next rank' if level == reached + 1 else 'the one after'}"
+        for level, need in enumerate(NEEDED)
+        if 0 < level <= reached + 2
+    )
+    showText(
+        HOW_IT_WORKS.replace("NEEDED_FOR_EACH", needed),
+        type="html",
+        title="How Ward Round works",
+        minWidth=560,
+    )
 
 
 def joined(leave: list[tuple[date, date]]) -> list[tuple[date, date]]:
