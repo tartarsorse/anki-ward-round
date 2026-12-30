@@ -1,3 +1,5 @@
+<img src="images/banner.png" alt="Ward Round">
+
 # Ward Round
 
 An [Anki](https://apps.ankiweb.net/) add-on that turns your reviews into a hospital shift. Your cards are patients, you're the doctor, and a small pixel-art ward sits under the card while you study.
@@ -20,7 +22,7 @@ Every five cards you get right is one patient seen. Ward Round never changes you
 **On the deck screen**
 
 - A chart of the last four months or so, and the reviews due in the next two. Days you cleared are green, days you studied but didn't clear are yellow, and darker means more cards. Red is a day with no cards done.
-- An ID card that goes from Med Student to Consultant, depending on how many of the last 14 days you cleared. A bar shows the race: days you clear fill it green towards the next grade, and days you miss fill it red towards the last one, or yellow if you did some of the cards. A green arrow marks where you move up, yellow dashes where you keep your grade and a red arrow where you drop.
+- An ID card with your rank. You start as a Med Student, and how far you get depends on how many of the last 14 days you cleared. A bar shows the race: days you clear fill it green towards the next grade, and days you miss fill it red towards the last one, or yellow if you did some of the cards. A green arrow marks where you move up, yellow dashes where you keep your grade and a red arrow where you drop.
 - A monitor showing your recall against your target, and a note with the patients you've seen this week.
 
 <img src="images/deck-screen.png" width="450" alt="The deck screen with the chart, ID card and recall monitor under the deck list">
@@ -28,8 +30,16 @@ Every five cards you get right is one patient seen. Ward Round never changes you
 **When you finish**
 
 - A stamped handover sheet and some confetti.
+- A **Share** button that makes a picture of your cleared ward to save or copy. It has your numbers and the date, and nothing from your cards.
 
-<img src="images/handover.png" width="500" alt="The handover sheet stamped Ward Clear, with the doctor outside the hospital">
+**When your rank changes**
+
+- A question mark on your ID card. Click it to see whether you've been promoted or demoted, and share that too if you like. You'll also hear early once you've cleared enough days for Monday.
+- Ranks you haven't reached yet stay a secret.
+
+<img src="images/share.png" width="600" alt="Three pictures to share: a cleared ward, a new rank from Monday, and a promotion to Registrar">
+
+<img src="images/handover.png" width="500" alt="The handover sheet stamped Ward Clear, with a Share button and a mystery badge over the doctor, outside the hospital">
 
 The pictures use practice decks.
 
@@ -47,11 +57,11 @@ Anki keeps that copy up to date. You can also [build it](#development) from this
 
 Go to **Tools > Ward Round > Settings**. You can change the ward's size, cards to a patient, coffee breaks, your doctor, what's on the deck screen and which decks count. Nearly every choice has a live preview.
 
-**Tools > Ward Round > Your career so far** shows how close you are to the next grade, and to dropping one.
+**Tools > Ward Round > Your career so far** shows how close you are to the next rank, and to dropping one, with a timeline of every change.
 
-<img src="images/career.png" width="450" alt="The career window, with a Registrar's ID card between a faded Resident card and a brighter Consultant card, above the race bar">
+<img src="images/career.png" width="450" alt="The career window, with a Registrar's ID card between a faded Resident card and a blank one with a question mark, above the race bar">
 
-**Tools > Ward Round > How it works** explains grades, shift swaps and leave. The same options are described in [config.md](ward_round/config.md) if you'd rather edit them by hand.
+**Tools > Ward Round > How it works** explains grades, shift swaps and leave, and **What's new** shows the latest features. The same options are described in [config.md](ward_round/config.md) if you'd rather edit them by hand.
 
 <img src="images/settings.png" width="600" alt="The settings window">
 
@@ -89,6 +99,7 @@ On Linux, install `xvfb` to run them without windows opening. Code is checked an
 | --- | --- |
 | `ward_round/` | The add-on |
 | `ward_round/options.py` | Every setting. A new one starts here |
+| `ward_round/web/pictures.js` | Draws the pictures to share and their animations |
 | `ward_round/handover.py` | The handover sheet. The note at the top says how to add a background |
 | `tests/` | The scenarios, and the script that runs them |
 
