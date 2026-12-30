@@ -12,7 +12,7 @@ from __future__ import annotations
 import json
 import threading
 from collections.abc import Callable
-from datetime import datetime, timedelta
+from datetime import datetime
 from pathlib import Path
 
 import requests
@@ -22,7 +22,7 @@ from aqt.theme import theme_manager
 
 from . import career
 from .career import GRADES, NEEDED, TOP
-from .chart import Chart, low_recall_before
+from .chart import Chart
 from .days import Record, today
 from .guard import Guarded, careful
 from .options import chosen
@@ -46,7 +46,7 @@ def status(
     now = today(col)
     level = record.level
     story = record.story()
-    race = career.race(story, record.leave, now)
+    race = record.race(now)
     # as race.missed counts them
     days = [career.MISSED if state == career.SWAP else state for _, state in race.days]
     ends = datetime.fromtimestamp(col.sched.day_cutoff).astimezone()
@@ -71,9 +71,9 @@ def status(
             "to_play": race.to_play,
             "before": race.before,
             "up_needs": NEEDED[level + 1] if level < TOP else None,
-            "stay_needs": NEEDED[level],
+            "stay_needs": race.stay(level),
             "settles_on": race.monday.isoformat(),
-            "held_by_recall": low_recall_before(now + timedelta(1)),
+            "held_by_recall": False,  # it no longer is, but a widget may look for this
             "on_leave": career.on_leave(record.leave, now),
         },
         # Booked ahead too, so that a widget knows without another sync. Both days count.

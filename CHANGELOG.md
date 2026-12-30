@@ -2,6 +2,18 @@
 
 Versions up to 1.7.0 were made before Ward Round was shared.
 
+## 1.11.2
+
+- Finishing a deck to its own daily limit clears it. Reviews held back by the limit used to stop the day from ever counting, even though the sheet said the ward was clear.
+- Days you finish on your phone count even if this computer syncs later, up to two weeks back. If that changes this week's grade, it's checked again.
+- Leave can start in the past, for when you forgot to book it, and leave you've taken can be removed. This week's grade is checked again to match.
+- Leave and the decks you've left out are no longer lost when a sync brings in older data.
+- You drop one grade at most, however long you were away, and then not again for two weeks. Three weeks away used to take a Consultant back to Med Student.
+- If Ward Round is installed twice, from a file and from AnkiWeb, it says so and offers to turn one off. Only one of them runs.
+- Your recall no longer affects your grade. It used to hold a promotion back when it was well under your target. Now it only shows on the monitor.
+- If you're on leave next Monday, the next grade shows the Monday it will really be checked.
+- With all decks on one ward, other decks' daily limits are followed too.
+
 ## 1.11.1
 
 - Ward Round starts again on Anki versions before 25.07. It showed an error as Anki opened, and nothing else appeared.

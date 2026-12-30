@@ -1,7 +1,8 @@
-"""Builds dist/ward_round.ankiaddon, the file Anki installs."""
+"""Builds dist/ward_round-<version>.ankiaddon, the file Anki installs."""
 
 from __future__ import annotations
 
+import json
 import zipfile
 from pathlib import Path
 
@@ -12,7 +13,10 @@ KINDS = {".py", ".json", ".md", ".png", ".ttf", ".txt"}
 LEFT_OUT = {"meta.json", "user_files", "__pycache__"}
 
 
-def build(package: Path = ROOT / "dist" / "ward_round.ankiaddon") -> Path:
+def build(package: Path | None = None) -> Path:
+    if not package:
+        version = json.loads((SOURCE / "manifest.json").read_text("utf-8"))["human_version"]
+        package = ROOT / "dist" / f"ward_round-{version}.ankiaddon"
     package.parent.mkdir(parents=True, exist_ok=True)
     with zipfile.ZipFile(package, "w", zipfile.ZIP_DEFLATED) as file:
         for path in sorted(SOURCE.rglob("*")):

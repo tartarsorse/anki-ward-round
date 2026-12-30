@@ -15,7 +15,6 @@ from .days import DAY, rollover
 DEFAULT_TARGET = 90  # Anki's own default, used when there is no target to read
 FEWEST = 5  # a day with fewer older cards than this gets no point on the line
 ENOUGH = 100  # with fewer than this, one bad day would swing the number
-SLACK = 5  # points under target before recall holds a grade back
 
 
 @dataclass(frozen=True)
@@ -30,10 +29,6 @@ class Recall:
         """None until there are enough cards to go by."""
         # rounded down, so 89.6 never passes for a target of 90
         return self.right * 100 // self.asked if self.asked >= ENOUGH else None
-
-    @property
-    def low(self) -> bool:
-        return self.percent is not None and self.percent < self.target - SLACK
 
 
 def recall_between(col, first: date, end: date) -> Recall:

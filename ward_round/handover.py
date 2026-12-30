@@ -116,6 +116,8 @@ def next_grade(record: Record, story: career.Story, now) -> tuple[str, str]:
         return "Grade", career.GRADES[level]
     following = career.GRADES[level + 1]
     if not ahead.to_next:
+        if not ahead.next_monday:
+            return "Next grade", f"{following}, {ahead.monday.day} {ahead.monday:%b}"
         return "Next grade", f"{following}, Monday"
     return "Next grade", f"{following}, {ahead.to_next} to go"
 

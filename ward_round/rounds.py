@@ -11,6 +11,7 @@ from dataclasses import dataclass, field
 from functools import cache
 from typing import Optional
 
+from .days import below
 from .options import chosen
 
 NEW_AFTER_REVIEWS, NEW_BEFORE_REVIEWS = 1, 2  # "New/review order" in deck options
@@ -186,7 +187,7 @@ and ((queue = 1 and due < ?) or (queue = 3 and due <= ?) or queue = 4)""",
     later = [worth for worth, queue, card_did in waiting if card_did in here and queue == 3]
     # Reviews in the other decks on a shared ward. Their new cards join once
     # that deck is opened, as they aren't owed.
-    elsewhere = due_in(col, dids - here) if together else 0
+    elsewhere = due_elsewhere(col, dids, did) if together else 0
     passed = sum(turn.best for turn in turns)
     total = sum(turn.worth for turn in turns) + new_left * steps + due_left + elsewhere
     total += sum(worth for worth, _, _ in waiting)
@@ -221,15 +222,16 @@ and ((queue = 1 and due < ?) or (queue = 3 and due <= ?) or queue = 4)""",
     return Round(seed, passed, total, done, tuple(ed), over, admitted, yesterday, pace)
 
 
-def due_in(col, dids: set[int]) -> int:
-    if not dids:
-        return 0
-    return col.db.scalar(
-        f"""
-select count() from cards
-where queue = 2 and due <= ? and did in ({",".join(map(str, dids))})""",
-        col.sched.today,
-    )
+def due_elsewhere(col, dids: set[int], did: int) -> int:
+    """Reviews in the ward's other decks, after their daily limits."""
+    total = 0
+    for top in col.sched.deck_due_tree().children:
+        if top.deck_id in dids:
+            total += top.review_count
+        for deck in (top, *below(top)):
+            if deck.deck_id == did:
+                total -= deck.review_count
+    return max(0, total)
 
 
 def steps_today(preset: dict) -> int:

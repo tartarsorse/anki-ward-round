@@ -13,6 +13,8 @@ from aqt.utils import tooltip
 
 from .career_window import career_so_far
 from .chart import Chart
+from .copies import another_copy_runs
+from .days import today
 from .guard import Guarded, careful
 from .handover import Handover
 from .monitor import Monitor
@@ -259,8 +261,12 @@ class Ward(Guarded):
     def open_settings(self) -> None:
         SettingsWindow(self).exec()
 
-    def ask_leave(self) -> None:
-        LeaveWindow(self.chart.record).exec()
+    def ask_leave(self, parent=None) -> None:
+        record = self.chart.record
+        before = set(record.leave)
+        LeaveWindow(record, parent).exec()
+        if any(first < today(mw.col) for first, _ in before ^ set(record.leave)):
+            record.settle_again()  # it changes days already counted
         self.chart.redraw()
         self.phone.send_quietly()
 
@@ -294,4 +300,5 @@ class Ward(Guarded):
         self.menu.addAction("How it works").triggered.connect(lambda: how_it_works())
 
 
-ward = Ward()
+# None if Ward Round is installed twice and this is the copy to delete
+ward = None if another_copy_runs() else Ward()

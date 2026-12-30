@@ -35,11 +35,13 @@ The pictures use practice decks.
 
 ## Installation
 
-You need Anki 24.11 or later on a computer. Add-ons don't run in Anki's phone apps, but reviews you do on your phone count once you sync.
+You need Anki 24.11 or later on a computer. Add-ons don't run in Anki's phone apps, but reviews you do on your phone count once you sync, as long as it's within two weeks.
 
-1. Get `ward_round.ankiaddon`, or [build it](#development) from this repository.
-2. Double-click the file, or choose it in **Tools > Add-ons > Install from file**.
+1. In Anki, go to **Tools > Add-ons > Get Add-ons**.
+2. Paste the code `202740243` and press **OK**. It's from [Ward Round's page on AnkiWeb](https://ankiweb.net/shared/info/202740243).
 3. Restart Anki.
+
+Anki keeps that copy up to date. You can also [build it](#development) from this repository and open the file, but only have one of the two installed.
 
 ## Settings
 
@@ -65,7 +67,7 @@ Please [open an issue](https://github.com/tartarsorse/anki-ward-round/issues) wi
 
 ## Development
 
-Build `dist/ward_round.ankiaddon`:
+Build the install file, in `dist/`:
 
 ```sh
 python build.py
