@@ -8,7 +8,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).parent
 SOURCE = ROOT / "ward_round"
-KINDS = {".py", ".json", ".md", ".png", ".ttf", ".txt"}
+KINDS = {".py", ".json", ".md", ".png", ".ttf", ".txt", ".js"}
 # Written by Anki when the add-on runs from this folder
 LEFT_OUT = {"meta.json", "user_files", "__pycache__"}
 

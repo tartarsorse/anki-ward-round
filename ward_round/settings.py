@@ -567,7 +567,10 @@ class SettingsWindow(QDialog):
             self.tabs.append(tab)
             side.addWidget(tab)
         side.addStretch(1)
-        for title, act in (("How it works", how_it_works), ("Reset", self.reset)):
+        for title, act in (
+            ("How it works", lambda: how_it_works(ward.chart.reached)),
+            ("Reset", self.reset),
+        ):
             line = QHBoxLayout()
             line.setContentsMargins(14, 4, 14, 0)
             line.addWidget(Button(title, act))
@@ -727,7 +730,7 @@ class SettingsWindow(QDialog):
         return page
 
     def doctor_page(self) -> Page:
-        page = Page(lambda caption: DoctorPreview(caption, self.level))
+        page = Page(lambda caption: DoctorPreview(caption, self.level, self.ward.chart.reached))
 
         page.add(
             Pictures(

@@ -6,7 +6,7 @@ import time
 from datetime import timedelta
 
 from aqt import mw
-from aqt.qt import QTimer
+from aqt.qt import QRect, Qt, QTimer
 from PyQt6.QtTest import QTest
 
 import ward_round.days as day_records
@@ -26,6 +26,7 @@ from .helpers import (
     rows,
     screenshot,
     settings,
+    until,
 )
 
 
@@ -40,7 +41,7 @@ def scenario_demo():
     deck(12, 41, 2, "Anatomy")
     deck(8, 27, 2, "Pharmacology")
     col.decks.select(did)
-    gone = {b for b in range(24, 182) if rng.random() < 0.08} | {9, 16}
+    gone = {b for b in range(38, 182) if rng.random() < 0.08} | {9, 16}
     spec = []
     for b in range(1, 182):
         if b in gone:
@@ -101,7 +102,7 @@ def scenario_career():
         window.reject()
 
     QTimer.singleShot(300, look)
-    career_so_far(ward.chart.record)
+    career_so_far(ward.chart)
 
 
 def scenario_window():
@@ -141,3 +142,78 @@ def scenario_clip():
         im = ward.strip.render_image(4.0)
         im.save(f"{OUTPUT}/f{int((time.time() - t0) * 1000):05d}.png")
         QTest.qWait(40)
+
+
+def scenario_new():
+    """the pictures in the What's new window; run with QT_SCALE_FACTOR=2 and --screen 2560x2260"""
+    did, _ = deck(0, 41, 2)
+    col = mw.col
+    now = day_records.today(col)
+    record = ward.chart.record
+    past(col, [(b, 170 + b * 37 % 60, 160 + b * 37 % 60, 1, 10) for b in range(1, 60)])
+    monday = now - timedelta(now.weekday())
+
+    def crop(widget, name, x, y, width=264):
+        """Part of what's on the screen, at twice the size of its place in the window"""
+        picture = widget.grab(QRect(x, y, width, round(width * 194 / 264)))
+        smooth = Qt.TransformationMode.SmoothTransformation
+        picture = picture.scaled(528, 388, Qt.AspectRatioMode.IgnoreAspectRatio, smooth)
+        picture.save(f"{OUTPUT}/new_{name}{night}.png")
+
+    for night in ("", "N"):
+        mw.setGeometry(0, 0, 1280, 1000)
+        dark(bool(night))
+        # a promotion that hasn't been opened
+        record.start = now - timedelta(60)
+        record.cleared = {now - timedelta(b) for b in range(1, 60) if b % 9}
+        record.moves = [(monday, 1, now)]
+        record.settled = monday
+        col.set_config("wardRoundNews", {"seen": [record.start.isoformat(), 0]})
+        record.save()
+        mw.moveToState("deckBrowser")
+        mw.deckBrowser.refresh()
+        QTest.qWait(1500)
+        at = []
+        mw.web.evalWithCallback(
+            "(()=>{const b=document.querySelector('.ask').getBoundingClientRect();return [b.left,b.top]})()",
+            at.append,
+        )
+        until(lambda: at)
+        crop(mw.web, "card", int(at[0][0]) - 14, int(at[0][1]) - 16)
+        # one that starts on Monday
+        record.moves = []
+        record.save()
+        record.cleared.add(now)
+        col.sched.set_due_date(col.find_cards("deck:Medicine"), "0")
+        ward.handover.hide()
+        begin(did)
+        while mw.state == "review":
+            answer(4)
+        QTest.qWait(5500)
+        sheet = ward.handover.sheet
+        crop(sheet, "sheet", sheet.width() // 2 - 150, 4, 400)
+
+        def look():
+            window = mw.app.activeModalWidget()
+            QTest.qWait(1200)
+            crop(window, "share", 0, 0, window.width())
+            window.reject()
+
+        QTimer.singleShot(200, look)
+        ward.handover.share()
+
+        def career():
+            window = mw.app.activeModalWidget()
+            QTest.qWait(1200)
+            window.resize(600, 1000)
+            QTest.qWait(500)
+            find = "[...document.querySelectorAll('h3')].find(h=>h.textContent=='Every change')"
+            top = []
+            window.web.evalWithCallback(f"{find}.getBoundingClientRect().top", top.append)
+            until(lambda: top)
+            crop(window, "career", 10, int(top[0]) - 14, 350)
+            window.reject()
+
+        QTimer.singleShot(200, career)
+        career_so_far(ward.chart)
+        col.db.execute("delete from revlog where id > ?", (col.sched.day_cutoff - 86400) * 1000)

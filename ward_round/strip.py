@@ -59,6 +59,17 @@ def sprite(name: str) -> QImage:
 
 
 @cache
+def silhouette(name: str, colour: str) -> QImage:
+    """Only the outline of a sprite, filled in."""
+    image = sprite(name).convertToFormat(QImage.Format.Format_ARGB32_Premultiplied)
+    painter = QPainter(image)
+    painter.setCompositionMode(QPainter.CompositionMode.CompositionMode_SourceIn)
+    painter.fillRect(image.rect(), QColor(colour))
+    painter.end()
+    return image
+
+
+@cache
 def pixel_font() -> QFont:
     font_id = QFontDatabase.addApplicationFont(str(ART / "Jersey10-Regular.ttf"))
     families = QFontDatabase.applicationFontFamilies(font_id)
@@ -165,6 +176,9 @@ class WardStrip(QWidget):
         self.level = 0  # which uniform the doctor wears
         self.sex = ""  # "F" for the female doctor
         self.coffee = 0  # patients between coffee machines
+        self.news = False  # a question mark over the doctor, for a change of rank
+        self.open_news: Callable[[], None] = lambda: None
+        self._camera = 0  # how far along the ward it's looking
         self.confetti = Confetti(self, self.update)
         self._picture: QImage | None = None  # kept while the confetti is in the air
         self.background: QColor | None = None  # None means Anki's own page colour
@@ -181,6 +195,7 @@ class WardStrip(QWidget):
         self.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Fixed)
         self.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.setAccessibleName("Ward Round")
+        self.setMouseTracking(True)
         self.scale = 0.0
         self.set_size("small")
         self.hide()
@@ -267,6 +282,27 @@ class WardStrip(QWidget):
         if self._waves >= WAVES:
             self._wave_timer.stop()  # and sit down until the next answer
         self.update()
+
+    # Opening news
+    ######################################################################
+
+    def _on_news(self, event) -> bool:
+        if not self.news:
+            return False
+        at = event.position() / self.scale
+        return self._news_spot().translated(self._camera, 0).adjusted(-3, -3, 3, 3).contains(at)
+
+    def _news_spot(self) -> QRectF:
+        """Beside the doctor's head, clear of the speech bubbles."""
+        return QRectF(round(self._doctor) - 14, 20, 15, 15)
+
+    def mouseMoveEvent(self, event) -> None:
+        shape = Qt.CursorShape
+        self.setCursor(shape.PointingHandCursor if self._on_news(event) else shape.ArrowCursor)
+
+    def mouseReleaseEvent(self, event) -> None:
+        if event.button() == Qt.MouseButton.LeftButton and self._on_news(event):
+            QTimer.singleShot(0, self.open_news)
 
     # Drawing
     ######################################################################
@@ -371,6 +407,7 @@ class WardStrip(QWidget):
             camera = round((width - layout.width) / 2)
         else:
             camera = round(max(width - layout.width, min(0, width / 2 - self._doctor - 9)))
+        self._camera = camera
         p.translate(camera, 0)
 
         for van in layout.vans:
@@ -480,3 +517,5 @@ class WardStrip(QWidget):
             put(COFFEE, doctor - 19, 2 + SEAT_DROP)
         if self.healed is not None and self.healed < r.beds:
             put("spark", layout.beds[self.healed] + 56, 36)
+        if self.news:
+            p.drawImage(self._news_spot(), sprite("ask"))
