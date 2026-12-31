@@ -2,7 +2,7 @@
 
 import time
 
-from aqt import mw
+from aqt import gui_hooks, mw
 from aqt.qt import Qt
 from aqt.theme import Theme
 from PyQt6.QtTest import QTest
@@ -618,6 +618,76 @@ def scenario_coffee():
     ward.change(coffee=0)
     check(pose() == ("doc0F", False), "gone if the machine is")
     check(not faults(), "still no fault")
+
+
+def scenario_break_sync():
+    """a break lasts until a card is answered, whatever else redraws the card"""
+
+    def sync():
+        gui_hooks.sync_will_start()
+        gui_hooks.sync_did_finish()
+        mw.reset()  # as Anki does after a sync, which shows the card again
+        QTest.qWait(300)
+
+    def resting():
+        machine = ward.strip._layout().machines[0] - 24
+        return pose() == ("rest0", True) and ward.strip._doctor == machine
+
+    did, ids = deck(0, 40, 2)
+    begin(did)
+    ward.change(coffee=2)
+    play(10)
+    check(snapshot()["bubble"] == "b_break", "a break after two patients")
+    sync()
+    check(pose()[0] != "rest0", "a sync doesn't cut the walk or the wave short")
+    until(resting)
+    check(resting(), "and then the doctor sits down")
+    tip = ward.strip.toolTip()
+    sync()
+    sync()
+    check(resting() and ward.strip.toolTip() == tip, "still sitting after a sync")
+    screenshot("1_after_sync")
+    mw.reviewer._showAnswer()
+    QTest.qWait(200)
+    check(resting(), "still sitting with the answer showing")
+    sync()
+    check(resting(), "and after a sync from there")
+
+    # reviews done on a phone, brought in by the sync
+    now = int(time.time() * 1000)
+    shown = mw.reviewer.card.id
+    others = mw.col.db.list("select id from cards where queue = 2 and due <= ?", mw.col.sched.today)
+    others.remove(shown)
+    for i, cid in enumerate(others[:7]):
+        mw.col.db.execute("insert into revlog values (?,?,-1,3,5,1,2500,4000,1)", now + i, cid)
+        mw.col.db.execute("update cards set due = due + 5 where id = ?", cid)
+    sync()
+    r = ward.strip.round
+    check(r.passed == 17 and resting(), "phone reviews count, and the break goes on")
+    check("17 of 40" in ward.strip.toolTip(), "with the new count")
+
+    mw.moveToState("deckBrowser")
+    QTest.qWait(300)
+    check(not ward.strip.isVisible(), "away from the cards")
+    begin(did)
+    check(resting() and ward.strip.isVisible(), "still on the break after coming back")
+
+    answer(3)
+    layout = ward.strip._layout()
+    until(lambda: ward.strip._doctor == layout.beds[3] + 5)
+    check(
+        pose() == ("doc0", False) and ward.strip._doctor == layout.beds[3] + 5,
+        "an answer ends it",
+    )
+    sync()
+    check(ward.strip.bubble is None, "and a sync doesn't bring it back")
+
+    play(2)
+    check(snapshot()["bubble"] == "b_break", "the next break")
+    mw.undo()
+    QTest.qWait(500)
+    check(ward.strip.bubble is None, "undoing the answer before a break ends it")
+    check(not faults(), "no fault")
 
 
 def scenario_shared():
