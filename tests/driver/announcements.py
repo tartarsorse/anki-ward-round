@@ -274,13 +274,15 @@ def scenario_timeline():
     check(len(seen["lines"]) == 6 and seen["hidden"] == 1, "all of it, and one badge hidden")
     check("Demoted to Resident" in seen["lines"][1], "a demotion, and why")
     check(not any("Consultant" in line for line in seen["lines"]), "the next rank isn't named")
-    # enough for the next, which takes two weeks at most on any day of the week
+    # Enough for the next. Only the two weeks before next Monday count, so how high
+    # it goes depends on the day of the week: 8 days on a Monday, 14 on a Sunday.
     record = history(1)
     record.cleared |= {now - timedelta(i) for i in range(14)}
+    rank = career.GRADES[career.level_for(8 + now.weekday())]
     before, after = look("coming", press(".badges .news"))
     check(before["marks"] == 1 and "New rank from Monday" in before["lines"][0], "a mystery")
     check(
-        after["marks"] == 0 and after["stamp"] and "Resident from Monday" in after["lines"][0],
+        after["marks"] == 0 and after["stamp"] and f"{rank} from Monday" in after["lines"][0],
         "then stamped",
     )
     dark(True)
