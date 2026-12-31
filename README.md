@@ -6,6 +6,8 @@ An [Anki](https://apps.ankiweb.net/) add-on that turns your reviews into a hospi
 
 ![A card being reviewed, with the ward along the bottom of the window](images/review.png)
 
+[Download the trailer](images/ward-round-trailer.mp4?raw=true) (10 MB). It takes three minutes and shows how everything works.
+
 Every five cards you get right is one patient seen. Ward Round never changes your cards or their scheduling, so it works with any deck.
 
 ## Features
