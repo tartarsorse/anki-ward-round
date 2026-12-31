@@ -230,6 +230,31 @@ class WardStrip(QWidget):
             self._walk_step = WALK_STEPS
             self._doctor = target
             self._start_break()
+        self._describe()
+        self.update()
+
+    def keep_break(self, new: Round) -> bool:
+        """Carry on with a coffee break when the card is shown again without an
+        answer, as after a sync. False if there's no break, or it can't go on."""
+        old = self.round
+        if not (
+            self.bubble == COFFEE
+            and self.coffee
+            and not new.over
+            and new.pace == old.pace
+            and new.done >= old.done  # less means the last answer was undone
+            and new.bed // self.coffee >= old.bed // self.coffee
+        ):
+            return False
+        self.round = new
+        if not self._timer.isActive():  # otherwise the doctor is still walking there
+            self._doctor = self._doctor_home()
+        self._describe()
+        self.update()
+        return True
+
+    def _describe(self) -> None:
+        new = self.round
         summary = f"{new.passed} of {new.total} cards"
         if not new.over:
             ed = new.ed[new.bed]
@@ -241,7 +266,6 @@ class WardStrip(QWidget):
             summary = f"{place}\n{summary}"
         self.setToolTip(summary)
         self.setAccessibleDescription(summary)
-        self.update()
 
     def celebrate(self) -> None:
         width = self.width() / self.scale

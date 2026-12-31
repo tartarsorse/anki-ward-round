@@ -144,11 +144,12 @@ class Ward(Guarded):
                 bubble = None
             if chosen.coffee and ease and healed is not None and not new.over:
                 if new.bed // chosen.coffee > old.bed // chosen.coffee:
-                    bubble = COFFEE  # stop for a coffee until the next answer
+                    bubble = COFFEE  # stop for a coffee until the next answer, see keep_break
             strip.coffee = chosen.coffee
             strip.level, strip.sex = self.chart.level, chosen.sex
             self.mark_news()
-            strip.show_round(new, bubble, healed, allowed())
+            if not (old and not ease and strip.keep_break(new)):
+                strip.show_round(new, bubble, healed, allowed())
         self.update_visibility()
 
     def mark_news(self) -> None:

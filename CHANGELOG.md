@@ -2,6 +2,10 @@
 
 Versions up to 1.7.0 were made before Ward Round was shared.
 
+## Unreleased
+
+- A coffee break lasts until you answer the next card. Syncing during one used to end it and send the doctor on to the next patient.
+
 ## 1.12.1
 
 - After an update with new features, a window shows what they are, once. It's also in Tools > Ward Round > What's new.
