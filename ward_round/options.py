@@ -9,6 +9,7 @@ CHOICES = {
     "pace": (3, 5, 10),
     "motion": ("auto", "on", "off"),
     "ahead": (5, 10, 15),
+    "width": (0, 50, 60, 70, 80, 90, 100),
     "finish": ("both", "outside", "ward", "exit", "off"),
     "doctor": ("male", "female"),
 }
@@ -27,6 +28,7 @@ class Options:
     motion: str = "auto"
     chart: bool = True
     ahead: int = 10  # how many of the chart's weeks are still to come
+    width: int = 0  # of the deck screen's extras, in % of the window, or 0 to match the decks
     stats: bool = True
     monitor: bool = True
     finish: str = "both"

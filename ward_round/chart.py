@@ -1,7 +1,7 @@
 """The deck screen: chart and ID card, grade, monitor and sticky note.
 
-It all goes under the deck list, exactly as wide as the list is, unless the list
-fills the window.
+It all goes under the deck list, exactly as wide as the list is, unless a share of
+the window is picked in the settings.
 """
 
 from __future__ import annotations
@@ -58,7 +58,7 @@ STYLE = """
 --wr-few:#8fc7be;--wr-some:#4d968c;--wr-many:#3b7871;
 --wr-tried-few:#f8e6ad;--wr-tried-some:#efc552;--wr-tried-many:#d79b1e;--wr-tried-line:#a5780f;
 --wr-missed:#f6cfcd;--wr-missed-line:#de5a52;--wr-today:#f4c65a;--wr-swap:#9fb8e6;--wr-leave:#c9c5d2;--wr-coming:#8d86a0;--wr-play:#d9cdb8;--wr-stay:#e5a800;--wr-up:#1fa045;
-width:518px;max-width:100%%;margin:22px auto 0;font:22px/1.2 'Ward Round',Arial,sans-serif;color:var(--wr-text)}
+width:518px;max-width:100%%;flex:none;margin:22px auto 0;font:22px/1.2 'Ward Round',Arial,sans-serif;color:var(--wr-text)}
 .night-mode #ward-round,.nightMode #ward-round{color-scheme:dark;--wr-ink:#15121b;--wr-text:#b9b4c6;--wr-strong:#f3f1fa;
 --wr-wood:#8a6a48;--wr-clip:#6e7689;--wr-paper:#34323d;--wr-rule:#3f3c49;--wr-empty:#3d3a47;
 --wr-empty-line:#4d4959;--wr-few:#a5d6cd;--wr-some:#5aa398;--wr-many:#35776e;--wr-missed:#6e3f45;
@@ -78,17 +78,14 @@ font-size:18px;margin:6px 0 20px}
 </style>"""
 
 
-# The deck list is as wide as its longest name needs, so measure it. One long
-# name can make it fill the window, so stop at two thirds of that, or the usual
-# width if that's more.
+# The deck list is as wide as its longest name needs, so measure it. Other add-ons
+# can lay the page out in rows with everything in them as wide as the window, which
+# is what "flex:none" above is for.
 MATCH_DECKS_JS = """<script>(() => {
     const panel = document.getElementById("ward-round");
     const decks = panel.parentElement.querySelector(":scope > table");
     if (!decks) return;
-    const match = () => {
-        const wide = decks.getBoundingClientRect().width;
-        panel.style.width = `min(${wide}px, max(518px, 66.7vw))`;
-    };
+    const match = () => { panel.style.width = decks.getBoundingClientRect().width + "px"; };
     match();
     new ResizeObserver(match).observe(decks);
 })()</script>"""
@@ -480,7 +477,7 @@ class Chart(Guarded):
         self.record.settle()
         if panel := self.panel(left):
             self.keep_colours()
-            content.stats += panel + MATCH_DECKS_JS
+            content.stats += panel if chosen.width else panel + MATCH_DECKS_JS
 
     def on_message(self, handled: tuple, message: str, _context) -> tuple:
         if message != OPEN_NEWS:
@@ -511,7 +508,8 @@ class Chart(Guarded):
             parts.append(self.stats)
         if not parts:
             return ""
-        return f'{STYLE % {"art": art}}<div id="ward-round">{"".join(parts)}</div>'
+        width = f' style="width:{chosen.width}%"' if chosen.width else ""
+        return f'{STYLE % {"art": art}}<div id="ward-round"{width}>{"".join(parts)}</div>'
 
     # Some versions of Anki ask the browser to darken pages by itself. If the
     # computer is in light mode and Anki in dark, that turns our dark colours

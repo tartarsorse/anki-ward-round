@@ -252,7 +252,7 @@ class Ward(Guarded):
         mw.addonManager.writeConfig(__name__, {**config, **chosen.saved()})
         self.follow_options(set(options))
         self.handover.follow_options()
-        if options.keys() & {"chart", "ahead", "stats", "monitor", "doctor", "pace"}:
+        if options.keys() & {"chart", "ahead", "width", "stats", "monitor", "doctor", "pace"}:
             self.chart.redraw()
 
     @careful

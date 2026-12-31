@@ -37,7 +37,7 @@ from aqt.utils import askUser
 from .career_window import career_so_far
 from .days import today
 from .motion import allowed
-from .options import Options, chosen
+from .options import CHOICES, Options, chosen
 from .previews import (
     DaysPreview,
     DeckScreenPreview,
@@ -768,6 +768,16 @@ class SettingsWindow(QDialog):
                 (5, "6 months back, 1 ahead"),
                 (10, "4 months back, 2 ahead"),
                 (15, "3 months back, 3 ahead"),
+            ],
+        )
+        self.switch(
+            page,
+            "width",
+            "Width",
+            "For the chart, ID card and monitor. Match your deck list, or pick a share of the window.",
+            [
+                (0, "Match deck list"),
+                *((share, f"{share}% of window") for share in CHOICES["width"][1:]),
             ],
         )
         self.switch(
