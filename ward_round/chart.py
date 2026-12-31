@@ -1,6 +1,7 @@
 """The deck screen: chart and ID card, grade, monitor and sticky note.
 
-It all goes under the deck list, exactly as wide as the list is.
+It all goes under the deck list, exactly as wide as the list is, unless the list
+fills the window.
 """
 
 from __future__ import annotations
@@ -77,12 +78,17 @@ font-size:18px;margin:6px 0 20px}
 </style>"""
 
 
-# The deck list is as wide as its longest name needs, so measure it.
+# The deck list is as wide as its longest name needs, so measure it. One long
+# name can make it fill the window, so stop at two thirds of that, or the usual
+# width if that's more.
 MATCH_DECKS_JS = """<script>(() => {
     const panel = document.getElementById("ward-round");
     const decks = panel.parentElement.querySelector(":scope > table");
     if (!decks) return;
-    const match = () => { panel.style.width = decks.getBoundingClientRect().width + "px"; };
+    const match = () => {
+        const wide = decks.getBoundingClientRect().width;
+        panel.style.width = `min(${wide}px, max(518px, 66.7vw))`;
+    };
     match();
     new ResizeObserver(match).observe(decks);
 })()</script>"""

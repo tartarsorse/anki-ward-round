@@ -870,6 +870,41 @@ def scenario_open():
     note(faults())
 
 
+def scenario_width():
+    """as wide as the deck list, but never stretched across the window"""
+
+    def look(name):
+        mw.deckBrowser.refresh()
+        QTest.qWait(900)
+        screenshot(name)
+        return page()
+
+    deck(3, 6, 2)
+    p = look("1_short")
+    check(p and p["w"] < 530 and max(p["edges"]) < 1, "as wide as a narrow deck list")
+
+    long = mw.col.decks.id("Heart failure with a preserved ejection fraction")
+    p = look("2_medium")
+    check(p and p["w"] > 530 and max(p["edges"]) < 1, "and as a wider one")
+
+    mw.col.decks.rename(
+        mw.col.decks.get(long), "Heart failure with a preserved ejection fraction " * 4
+    )
+    p = look("3_long")
+    check(p and abs(p["w"] - 1280 * 0.667) < 2 and p["mid"], "two thirds of a full window")
+
+    mw.setGeometry(0, 0, 854, 700)
+    QTest.qWait(500)
+    p = look("4_medium_window")
+    check(p and abs(p["w"] - 854 * 0.667) < 2 and p["mid"], "and of a smaller one")
+
+    mw.setGeometry(0, 0, 600, 700)
+    QTest.qWait(500)
+    p = look("5_small_window")
+    check(p and p["w"] == 518, "but not under its usual width")
+    check(not faults(), "no fault")
+
+
 def scenario_perf():
     col = mw.col
     now = day_records.today(col)

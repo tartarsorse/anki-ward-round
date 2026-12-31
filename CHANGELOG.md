@@ -5,6 +5,7 @@ Versions up to 1.7.0 were made before Ward Round was shared.
 ## Unreleased
 
 - A coffee break lasts until you answer the next card. Syncing during one used to end it and send the doctor on to the next patient.
+- The chart, ID card and monitor no longer stretch across the window when the deck list does, as one long deck name can make it. They're as wide as the list, up to two thirds of the window.
 
 ## 1.12.1
 
