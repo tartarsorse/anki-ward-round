@@ -279,17 +279,28 @@ class DoctorPreview(Preview):
 # The deck screen
 ######################################################################
 
-# Shrinks the panel until all of it can be seen at once
+# Shrinks the panel until all of it can be seen at once. To pick its width, it's
+# shown in a small window with an empty deck list.
 FIT = """<style>html,body{overflow:hidden!important;margin:0!important}
-#show{width:560px;margin:0 auto;padding-top:1px;transform-origin:top center}</style>
+#show{width:560px;margin:0 auto;padding-top:1px;transform-origin:top center}
+#show:not(.window) #ward-round{width:518px!important}
+#show.window{width:1000px;height:640px;margin-left:calc(50% - 500px);overflow:hidden;
+background:var(--canvas);outline:3px solid var(--border)}
+#show .decks{display:none}
+#show.window .decks{display:block;box-sizing:border-box;width:518px;height:90px;margin:24px auto 0;
+border:1px solid var(--border);border-radius:12px;background:var(--canvas-elevated)}</style>
 <div id="show"></div>
 <script>
 const show = document.getElementById("show");
 function fit() {
     const tall = show.offsetHeight + 14;
-    show.style.transform = `scale(${Math.min(1, innerHeight / tall)})`;
+    show.style.transform = `scale(${Math.min(1, innerHeight / tall, innerWidth / (show.offsetWidth + 6))})`;
 }
-function fill(panel) { show.innerHTML = panel; fit(); }
+function fill(panel, inWindow) {
+    show.className = inWindow ? "window" : "";
+    show.innerHTML = '<div class="decks"></div>' + panel;
+    fit();
+}
 addEventListener("resize", fit);
 document.fonts.addEventListener("loadingdone", fit);
 </script>"""
@@ -316,7 +327,7 @@ class DeckScreenPreview(Preview):
         record = self.chart.record
         panel = self.chart.panel(record.check_today())
         self.caption("Your own days, as they are now" if panel else "Just Anki's own deck list")
-        self.web.eval(f"fill({json.dumps(panel)})")
+        self.web.eval(f"fill({json.dumps(panel)}, {json.dumps(self.scene == 'width')})")
 
     def cleanup(self) -> None:
         self.web.cleanup()

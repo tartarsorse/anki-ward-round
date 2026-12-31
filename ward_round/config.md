@@ -9,6 +9,7 @@ All of these are easier to change in Tools > Ward Round > Settings, which shows 
 - `motion`: `"on"` or `"off"` for the walk, the stamp and the confetti. `"auto"` has them on, unless you've turned on "Reduce motion" in Anki's preferences yourself.
 - `chart`: `false` takes the chart, ID card and grade off the deck screen.
 - `ahead`: how many of the chart's 30 weeks are still to come, `5`, `10` or `15`.
+- `width`: how much of the window the chart, ID card and monitor take up, `50`, `60`, `70`, `80`, `90` or `100` percent. Use `0` to match your deck list.
 - `stats`: `false` hides the line of numbers under the chart, such as your streak.
 - `monitor`: `false` takes the monitor and sticky note off the deck screen.
 - `finish`: what you see when a round is finished. `"both"` is the way out after each deck, then outside the hospital once every deck is done. For the same picture every time, use `"outside"`, `"ward"` or `"exit"`. Use `"off"` for Anki's own page.
