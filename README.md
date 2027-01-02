@@ -16,7 +16,7 @@ Every five cards you get right is one patient seen. Ward Round never changes you
 
 - New cards arrive in ED and due cards are on the ward. Patients you see in ED today are on your ward tomorrow.
 - If you press Again, the patient waits until you get the card right. You don't lose anything.
-- After every ten patients there's a coffee machine, to remind you to take a break.
+- After every ten patients there's a coffee machine, to remind you to take a break. The doctor stays there until you answer the next card.
 - The ward grows if you unsuspend more cards during the day.
 - Dark mode is the night shift.
 - Press <kbd>W</kbd> to hide the ward or bring it back.
@@ -27,11 +27,14 @@ Every five cards you get right is one patient seen. Ward Round never changes you
 - An ID card with your rank. You start as a Med Student, and how far you get depends on how many of the last 14 days you cleared. A bar shows the race: days you clear fill it green towards the next grade, and days you miss fill it red towards the last one, or yellow if you did some of the cards. A green arrow marks where you move up, yellow dashes where you keep your grade and a red arrow where you drop.
 - A monitor showing your recall against your target, and a note with the patients you've seen this week.
 
+It all matches the width of your deck list, or you can pick a share of the window.
+
 <img src="images/deck-screen.png" width="450" alt="The deck screen with the chart, ID card and recall monitor under the deck list">
 
 **When you finish**
 
-- A stamped handover sheet and some confetti.
+- A stamped handover sheet under Anki's own message, and some confetti.
+- One screen for a clear ward and another for a clear day. You can change either.
 - A **Share** button that makes a picture of your cleared ward to save or copy. It has your numbers and the date, and nothing from your cards.
 
 **When your rank changes**
@@ -57,7 +60,7 @@ Anki keeps that copy up to date. You can also [build it](#development) from this
 
 ## Settings
 
-Go to **Tools > Ward Round > Settings**. You can change the ward's size, cards to a patient, coffee breaks, your doctor, what's on the deck screen and which decks count. Nearly every choice has a live preview.
+Go to **Tools > Ward Round > Settings**. You can change the ward's size, cards to a patient, coffee breaks, your doctor, what's on the deck screen and how wide it is, the finish screens and which decks count. Nearly every choice has a live preview.
 
 **Tools > Ward Round > Your career so far** shows how close you are to the next rank, and to dropping one, with a timeline of every change.
 
