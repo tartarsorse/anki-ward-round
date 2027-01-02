@@ -2,13 +2,14 @@
 
 Versions up to 1.7.0 were made before Ward Round was shared.
 
-## Unreleased
+## 1.12.2
 
 - A coffee break lasts until you answer the next card. Syncing during one used to end it and send the doctor on to the next patient.
 - The chart, ID card and monitor could stretch across the whole window next to another add-on that arranges the deck screen, such as Memory Forest. They match your deck list again.
 - You can pick how wide they are, from 50% to 100% of the window, in Settings > Deck screen > Width. Matching the deck list is still the default.
 - The handover sheet is part of Anki's finished page now, under its message, and scrolls with it. It used to sit over the bottom of the window and hide what other add-ons put there.
 - The finish screen has two settings, one for a clear ward and one for a clear day. Each can be the way out, the hospital, the ward, all three in turn, or just Anki's own page. Pick the same one in both to always see that. What you had picked stays the same: "Both in turn" is now the way out for the ward and the hospital for the day.
+- The What's new window shows these, once, after the update.
 
 ## 1.12.1
 
