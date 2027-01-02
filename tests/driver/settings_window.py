@@ -57,7 +57,7 @@ def scenario_settings():
     mw.moveToState("deckBrowser")
     mw.deckBrowser.refresh()
     QTest.qWait(800)
-    check(sorted(conf()) == sorted(chosen.saved()), "every option is in config.json")
+    check(sorted(conf()) == sorted(chosen.saved({})), "every option is in config.json")
     was = conf()
 
     def first(w):
@@ -255,8 +255,8 @@ def scenario_settings():
     )
     chosen.read(addons.getConfig("ward_round"))
     check(
-        (chosen.size, chosen.pace, chosen.coffee, chosen.motion, chosen.doctor, chosen.finish)
-        == ("small", 5, 7, "auto", "male", "both"),
+        (chosen.size, chosen.pace, chosen.coffee, chosen.motion, chosen.doctor, chosen.day_clear)
+        == ("small", 5, 7, "auto", "male", "outside"),
         "odd values are put right",
     )
     settings(

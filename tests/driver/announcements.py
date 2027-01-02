@@ -12,7 +12,7 @@ import ward_round.share as share
 import ward_round.whats_new as whats_new
 from ward_round import ward
 from ward_round.career_window import career_so_far
-from ward_round.handover import BADGE, HEIGHT, SHARE, WIDTH
+from ward_round.handover import BADGE_MESSAGE, SHARE_MESSAGE
 
 from .helpers import (
     OUTPUT,
@@ -102,10 +102,8 @@ def click(widget, at, scale, left=0.0):
     QTest.mouseClick(widget, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, spot)
 
 
-def click_sheet(spot):
-    sheet = ward.handover.sheet
-    scale = sheet.sheet_height / HEIGHT
-    click(sheet, spot.center(), scale, (sheet.width() - WIDTH * scale) / 2)
+def click_sheet(name):
+    mw.web.eval(f"document.querySelector('#ward-round-sheet [data-name=\"{name}\"]').click()")
 
 
 def refresh():
@@ -185,37 +183,43 @@ def scenario_monday():
     record.cleared |= {now - timedelta(i) for i in range(1, 14)}
     record.save()
     finish(did)
-    sheet = ward.handover.sheet
-    note(sheet.summary, sheet.coming)
-    check(sheet.isVisible() and sheet.coming and not sheet.coming_from, "a mystery badge")
-    check(dict(sheet.summary.rows)["Next rank"] == "?", "the sheet doesn't say either")
+    sheet = ward.handover
+    note(sheet.board.summary, sheet.board.coming)
+    check(sheet.showing and sheet.board.coming and not sheet.board.coming_from, "a mystery badge")
+    check(dict(sheet.board.summary.rows)["Next rank"] == "?", "the sheet doesn't say either")
     screenshot("monday_waiting")
-    got = watch("clear", lambda: click_sheet(SHARE))
+    got = watch("clear", lambda: click_sheet(SHARE_MESSAGE))
     check("ward-clear" in got.get("name", ""), "Share is the ward, not the news")
-    check(sheet.coming and not sheet.coming_from, "and leaves the news waiting")
-    got = watch("coming", lambda: click_sheet(BADGE))
+    check(sheet.board.coming and not sheet.board.coming_from, "and leaves the news waiting")
+    got = watch("coming", lambda: click_sheet(BADGE_MESSAGE))
     check("new-rank" in got.get("name", ""), "the badge is the news")
-    check(sheet.coming_from == "MONDAY", "and stays stamped")
-    check("Monday" in dict(sheet.summary.rows)["Next rank"], "now the sheet says")
+    check(sheet.board.coming_from == "MONDAY", "and stays stamped")
+    check("Monday" in dict(sheet.board.summary.rows)["Next rank"], "now the sheet says")
     screenshot("monday_opened")
-    got = watch("clear_again", lambda: click_sheet(SHARE))
+    got = watch("clear_again", lambda: click_sheet(SHARE_MESSAGE))
     check("ward-clear" in got.get("name", ""), "Share is still the ward")
     # on leave from tomorrow until that Monday
     coming = career.monday_of(now) + timedelta(7)
     record.leave = [(now + timedelta(1), coming)]
     later = coming + timedelta(7)
     ward.handover.show(ward.chart.news)
-    check(sheet.coming.day == later and not sheet.coming_from, "a new date is news again")
-    watch("later", lambda: click_sheet(BADGE))
-    check(sheet.coming_from == f"{later.day} {later:%b}".upper(), "stamped with the date")
+    ward.handover.put()
+    QTest.qWait(300)
+    check(
+        sheet.board.coming.day == later and not sheet.board.coming_from, "a new date is news again"
+    )
+    watch("later", lambda: click_sheet(BADGE_MESSAGE))
+    check(sheet.board.coming_from == f"{later.day} {later:%b}".upper(), "stamped with the date")
     screenshot("later_opened")
     record.leave = []
     dark(True)
     ward.handover.show(ward.chart.news)
+    ward.handover.put()
+    QTest.qWait(300)
     QTest.qWait(1200)
     screenshot("dark")
     ward.change(motion="off")
-    watch("still", lambda: click_sheet(BADGE), 3)
+    watch("still", lambda: click_sheet(BADGE_MESSAGE), 3)
     ward.change(motion="auto")
     dark(False)
     check(not faults(), "no fault")

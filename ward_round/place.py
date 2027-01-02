@@ -1,4 +1,4 @@
-"""Where the ward and the handover sheet go in Anki's window."""
+"""Where the ward goes in Anki's window."""
 
 from __future__ import annotations
 

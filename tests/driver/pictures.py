@@ -26,6 +26,7 @@ from .helpers import (
     rows,
     screenshot,
     settings,
+    sheet_on_page,
     until,
 )
 
@@ -190,8 +191,8 @@ def scenario_new():
         while mw.state == "review":
             answer(4)
         QTest.qWait(5500)
-        sheet = ward.handover.sheet
-        crop(sheet, "sheet", sheet.width() // 2 - 150, 4, 400)
+        at = sheet_on_page()
+        crop(mw.web, "sheet", mw.web.width() // 2 - 150, int(at["top"]) + 4, 400)
 
         def look():
             window = mw.app.activeModalWidget()

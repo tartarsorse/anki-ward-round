@@ -739,19 +739,20 @@ def scenario_day():
     begin(did)
     play()
     QTest.qWait(1200)
-    sheet = ward.handover.sheet
-    note(sheet.summary)
+    sheet = ward.handover
+    note(sheet.board.summary)
     check(
-        ("Still due elsewhere", "6 cards") in sheet.summary.rows and now not in record.cleared,
+        ("Still due elsewhere", "6 cards") in sheet.board.summary.rows
+        and now not in record.cleared,
         "one deck cleared: ward clear, day not ticked",
     )
     screenshot("1_one_deck")
     begin(other)
     play()
     QTest.qWait(1200)
-    note(sheet.summary)
+    note(sheet.board.summary)
     check(
-        ("Today", "Day cleared") in sheet.summary.rows and now in record.cleared,
+        ("Today", "Day cleared") in sheet.board.summary.rows and now in record.cleared,
         "every deck cleared: day ticked",
     )
     screenshot("2_all")
@@ -765,10 +766,10 @@ def scenario_day():
     begin(extra)
     play()
     QTest.qWait(1200)
-    note(sheet.summary)
+    note(sheet.board.summary)
     check(
-        ("Today", "Day cleared") in sheet.summary.rows
-        and not any("elsewhere" in a for a, _ in sheet.summary.rows),
+        ("Today", "Day cleared") in sheet.board.summary.rows
+        and not any("elsewhere" in a for a, _ in sheet.board.summary.rows),
         "still reads as cleared",
     )
     # what is coming

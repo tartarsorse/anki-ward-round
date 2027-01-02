@@ -10,9 +10,12 @@ CHOICES = {
     "motion": ("auto", "on", "off"),
     "ahead": (5, 10, 15),
     "width": (0, 50, 60, 70, 80, 90, 100),
-    "finish": ("both", "outside", "ward", "exit", "off"),
+    "ward_clear": ("exit", "outside", "ward", "turns", "off"),
+    "day_clear": ("outside", "exit", "ward", "turns", "off"),
     "doctor": ("male", "female"),
 }
+
+OLD_FINISH = "finish"  # see from_finish
 
 
 @dataclass
@@ -31,7 +34,8 @@ class Options:
     width: int = 0  # of the deck screen's extras, in % of the window, or 0 to match the decks
     stats: bool = True
     monitor: bool = True
-    finish: str = "both"
+    ward_clear: str = "exit"  # the finish screen after one deck
+    day_clear: str = "outside"  # and once every deck is done
     confetti: bool = True
     doctor: str = "male"
     shortcut: str = "w"
@@ -44,19 +48,29 @@ class Options:
 
     def read(self, saved: dict) -> None:
         """Take what was saved, with the usual choice for anything that isn't valid."""
+        saved = {**saved, **from_finish(saved)}
         for field in fields(self):
             value = saved.get(field.name, field.default)
             setattr(self, field.name, valid(field.name, value, field.default))
 
-    def saved(self) -> dict:
-        return asdict(self)
+    def saved(self, config: dict) -> dict:
+        """What to save over an earlier config, keeping anything else that's in it."""
+        kept = {name: value for name, value in config.items() if name != OLD_FINISH}
+        return {**kept, **asdict(self)}
+
+
+def from_finish(saved: dict) -> dict:
+    """Up to 1.12.1 one setting, "finish", had both screens."""
+    if OLD_FINISH not in saved:
+        return {}
+    picked = saved[OLD_FINISH]
+    if picked in ("outside", "ward", "exit", "off"):
+        return {"ward_clear": picked, "day_clear": picked}
+    # "both", or "hospital", which meant the same and was the default up to 1.4.2
+    return {"ward_clear": "exit", "day_clear": "outside"}
 
 
 def valid(name: str, value, usual):
-    if name == "finish" and value == "hospital":
-        # The default up to 1.4.2, and saved along with any other setting.
-        # Picking the hospital on its own now saves "outside".
-        return "both"
     if name in CHOICES:
         return value if value in CHOICES[name] else usual
     if name == "coffee":
