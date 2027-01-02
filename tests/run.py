@@ -29,12 +29,14 @@ from build import build  # noqa: E402
 
 START_ANKI = "import aqt; aqt.run()"
 MAKE_PROFILE = """
+import os
 import sys
 from pathlib import Path
 from aqt.profiles import ProfileManager
 profiles = ProfileManager(Path(sys.argv[1]))
 profiles.setupMeta()
 profiles.meta.update(firstRun=False, defaultLang="en_US", updates=False, check_for_updates=False)
+profiles.meta["uiScale"] = float(os.environ["WARD_ROUND_SCALE"])
 profiles.create("User 1")
 profiles.load("User 1")
 profiles.save()
@@ -66,6 +68,7 @@ def run(python: str, scenario: str, package: Path, folder: Path, options) -> tup
         "WARD_ROUND_PACKAGE": str(package),
         "WARD_ROUND_SCENARIO": scenario,
         "WARD_ROUND_TIMEOUT": str(options.timeout),
+        "WARD_ROUND_SCALE": str(options.scale),
     }
     display = []
     if shutil.which("xvfb-run"):
@@ -106,6 +109,9 @@ def main() -> int:
     parser.add_argument("--jobs", type=int, default=3, help="how many at a time")
     parser.add_argument("--timeout", type=int, default=150, help="seconds for each start of Anki")
     parser.add_argument("--screen", default="1280x800", help="size of the hidden screen")
+    parser.add_argument(
+        "--scale", type=float, default=1, help="Anki's interface size, for pictures"
+    )
     options = parser.parse_args()
 
     known = scenarios(pictures=False)

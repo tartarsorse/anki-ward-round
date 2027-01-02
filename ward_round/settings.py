@@ -36,8 +36,9 @@ from aqt.utils import askUser
 
 from .career_window import career_so_far
 from .days import today
+from .handover import BACKGROUNDS, TURNS
 from .motion import allowed
-from .options import Options, chosen
+from .options import CHOICES, Options, chosen
 from .previews import (
     DaysPreview,
     DeckScreenPreview,
@@ -330,6 +331,7 @@ class Pictures(Painted):
         name: str,
         choose: Callable[[str], None],
         draw_one: Callable[[QPainter, QRectF, str], None],
+        headed: bool = False,  # show the title, if the page has more than one of these
     ) -> None:
         super().__init__(title)
         self.about = about
@@ -337,7 +339,8 @@ class Pictures(Painted):
         self.name = name
         self.choose = choose
         self.draw_one = draw_one
-        self.setFixedHeight(128)
+        self.top = 28 if headed else 0
+        self.setFixedHeight(106 + self.top if headed else 128)
         self.refresh()
 
     @property
@@ -352,7 +355,8 @@ class Pictures(Painted):
     def cell(self, i: int) -> QRectF:
         width = min(190.0, self.width() / len(self.options))
         left = (self.width() - width * len(self.options)) / 2
-        return QRectF(left + width * i, 2, width, self.height() - 4).adjusted(4, 0, -4, 0)
+        at = QRectF(left + width * i, self.top + 2, width, self.height() - self.top - 4)
+        return at.adjusted(4, 0, -4, 0)
 
     def move_by(self, by: int) -> None:
         self.choose(self.options[(self.index + by) % len(self.options)][0])
@@ -365,6 +369,11 @@ class Pictures(Painted):
                 self.refresh()
 
     def draw(self, p: QPainter) -> None:
+        if self.top:
+            p.setFont(pixels(22))
+            p.setPen(colour("strong"))
+            heading = QRectF(4, 0, self.width() - 8, self.top)
+            p.drawText(heading, Qt.AlignmentFlag.AlignVCenter, self.title)
         for i, (value, title) in enumerate(self.options):
             cell, picked = self.cell(i), i == self.index
             p.fillRect(cell, colour("pick" if picked else "line"))
@@ -400,14 +409,13 @@ def draw_finish(p: QPainter, at: QRectF, place: str) -> None:
         p.setPen(colour("text"))
         p.drawText(at, Qt.AlignmentFlag.AlignCenter, "Congratulations!")
         return
-    pair = {"both": ("end_exit", "end_hosp"), "outside": ("end_hosp",), "ward": ("end_ward",)}
-    scenes = pair.get(place, ("end_exit",))
+    scenes = [BACKGROUNDS[name][0] for name in (TURNS if place == "turns" else (place,))]
     p.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform)
     width = at.width() / len(scenes)
     for i, art in enumerate(scenes):
         source = SCENE
         if len(scenes) > 1:  # the middle of each, side by side
-            source = QRectF(SCENE.center().x() - 40, SCENE.top(), 80, SCENE.height())
+            source = QRectF(SCENE.center().x() - 27, SCENE.top(), 54, SCENE.height())
         scale = min((width - 2) / source.width(), at.height() / source.height())
         w, h = source.width() * scale, source.height() * scale
         spot = QRectF(at.left() + width * i + (width - w) / 2, at.center().y() - h / 2, w, h)
@@ -772,6 +780,16 @@ class SettingsWindow(QDialog):
         )
         self.switch(
             page,
+            "width",
+            "Width",
+            "For the chart, ID card and monitor. Match your deck list, or pick a share of the window.",
+            [
+                (0, "Match deck list"),
+                *((share, f"{share}% of window") for share in CHOICES["width"][1:]),
+            ],
+        )
+        self.switch(
+            page,
             "stats",
             "Streak and averages",
             "The line of numbers at the bottom. It goes away with the chart.",
@@ -786,23 +804,31 @@ class SettingsWindow(QDialog):
 
     def finish_page(self) -> Page:
         page = Page(lambda caption: FinishPreview(caption, self.level))
-        page.add(
-            Pictures(
-                "When you finish",
-                "What you see when nothing is left. Both in turn is the way out after each deck, "
-                "then outside the hospital once every deck is done.",
-                [
-                    ("both", "Both in turn"),
-                    ("exit", "The way out"),
-                    ("outside", "The hospital"),
-                    ("ward", "The ward"),
-                    ("off", "Just Anki"),
-                ],
-                "finish",
-                self.pick("finish"),
-                draw_finish,
+        screens = [
+            ("exit", "The way out"),
+            ("outside", "The hospital"),
+            ("ward", "The ward"),
+            ("turns", "All in turn"),
+            ("off", "Just Anki"),
+        ]
+        for name, title, about in (
+            (
+                "ward_clear",
+                "Ward clear: one deck done",
+                "What you see when you finish a deck and others still have cards due. "
+                "All in turn shows a different one each time.",
+            ),
+            (
+                "day_clear",
+                "Day clear: every deck done",
+                "What you see once every deck is done. To have the same screen every time, "
+                "pick the same one here and for Ward clear.",
+            ),
+        ):
+            pictures = Pictures(
+                title, about, screens, name, self.pick(name), draw_finish, headed=True
             )
-        )
+            page.add(pictures, "day" if name == "day_clear" else "")
         self.switch(page, "confetti", "Confetti", "For a cleared ward. It needs Movement to be on.")
         return page
 

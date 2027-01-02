@@ -13,6 +13,26 @@ PIECES = 70
 DRAG = 1.6  # how fast a piece loses its first push, per second
 
 
+def thrown(left: float, right: float, height: float) -> list[tuple]:
+    """Every piece, as it leaves one side or the other."""
+    width = right - left
+    pieces = []
+    for i in range(PIECES):
+        side = 1 if i % 2 else -1
+        pieces.append(
+            (
+                left if side == 1 else right,
+                side * width * random.uniform(0.1, 1.0) * DRAG,
+                height * random.uniform(0.35, 0.8),  # where it starts from
+                -height * random.uniform(0.6, 2.4),
+                height * random.uniform(0.45, 0.8),  # how fast it falls
+                random.choice(COLOURS),
+                random.random(),
+            )
+        )
+    return pieces
+
+
 class Confetti:
     """Thrown up from both sides of a scene, in pixels of its artwork."""
 
@@ -29,21 +49,7 @@ class Confetti:
         return self._time < SECONDS
 
     def throw(self, left: float, right: float, height: float) -> None:
-        width = right - left
-        self._pieces = []
-        for i in range(PIECES):
-            side = 1 if i % 2 else -1
-            self._pieces.append(
-                (
-                    left if side == 1 else right,
-                    side * width * random.uniform(0.1, 1.0) * DRAG,
-                    height * random.uniform(0.35, 0.8),  # where it starts from
-                    -height * random.uniform(0.6, 2.4),
-                    height * random.uniform(0.45, 0.8),  # how fast it falls
-                    random.choice(COLOURS),
-                    random.random(),
-                )
-            )
+        self._pieces = thrown(left, right, height)
         self._time = 0.0
         self._timer.start()
 
@@ -58,6 +64,7 @@ class Confetti:
         self._draw_again()
 
     def draw(self, p: QPainter) -> None:
+        # web/sheet.js does the same in the page
         if not self.flying:
             return
         t = self._time

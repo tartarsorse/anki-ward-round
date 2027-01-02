@@ -739,19 +739,20 @@ def scenario_day():
     begin(did)
     play()
     QTest.qWait(1200)
-    sheet = ward.handover.sheet
-    note(sheet.summary)
+    sheet = ward.handover
+    note(sheet.board.summary)
     check(
-        ("Still due elsewhere", "6 cards") in sheet.summary.rows and now not in record.cleared,
+        ("Still due elsewhere", "6 cards") in sheet.board.summary.rows
+        and now not in record.cleared,
         "one deck cleared: ward clear, day not ticked",
     )
     screenshot("1_one_deck")
     begin(other)
     play()
     QTest.qWait(1200)
-    note(sheet.summary)
+    note(sheet.board.summary)
     check(
-        ("Today", "Day cleared") in sheet.summary.rows and now in record.cleared,
+        ("Today", "Day cleared") in sheet.board.summary.rows and now in record.cleared,
         "every deck cleared: day ticked",
     )
     screenshot("2_all")
@@ -765,10 +766,10 @@ def scenario_day():
     begin(extra)
     play()
     QTest.qWait(1200)
-    note(sheet.summary)
+    note(sheet.board.summary)
     check(
-        ("Today", "Day cleared") in sheet.summary.rows
-        and not any("elsewhere" in a for a, _ in sheet.summary.rows),
+        ("Today", "Day cleared") in sheet.board.summary.rows
+        and not any("elsewhere" in a for a, _ in sheet.board.summary.rows),
         "still reads as cleared",
     )
     # what is coming
@@ -868,6 +869,62 @@ def scenario_open():
     )
     check(not faults(), "no fault")
     note(faults())
+
+
+# How another add-on can lay out the deck screen: rows, with everything but the
+# decks as wide as the window
+ROWS_JS = """(() => {
+    const css = document.createElement("style");
+    css.textContent = `body > center { display: flex; flex-wrap: wrap; justify-content: center }
+        body.rows > center > * { flex: 0 0 100% }
+        body.rows > center > table { flex: 0 1 auto }
+        body.rows > center > br { display: none }`;
+    document.head.append(css);
+    document.body.classList.add("rows");
+})()"""
+
+
+def scenario_width():
+    """as wide as the deck list, or the share of the window that was picked"""
+
+    def look(name, rows=False):
+        mw.deckBrowser.refresh()
+        QTest.qWait(900)
+        if rows:
+            mw.web.eval(ROWS_JS)
+            QTest.qWait(300)
+        screenshot(name)
+        return page()
+
+    deck(3, 6, 2)
+    p = look("1_short")
+    check(p and p["w"] < 530 and max(p["edges"]) < 1, "as wide as a narrow deck list")
+    mw.col.decks.id("Heart failure with a preserved ejection fraction and its management")
+    p = look("2_wider")
+    usual = p["w"]
+    check(usual > 600 and max(p["edges"]) < 1, "and as a wider one")
+    p = look("3_rows", rows=True)
+    check(
+        p["w"] == usual and max(p["edges"]) < 1 and p["below"],
+        "also when another add-on lays the page out in rows",
+    )
+
+    room = 1280 - 2 * 16  # without the page's margins
+    for share in (50, 70, 100):
+        ward.change(width=share)
+        for rows in (False, True):
+            p = look(f"4_{share}{'_rows' * rows}", rows)
+            # a scroll bar can take up to 20 pixels of it
+            check(
+                share * (room - 20) / 100 - 1 <= p["w"] <= share * room / 100 + 1 and p["mid"],
+                f"{share}% of the window{', in rows' * rows}",
+            )
+    ward.change(width=0)
+    p = look("5_back")
+    check(p["w"] == usual, "and back to the deck list's width")
+    chosen.read({"width": 55})
+    check(chosen.width == 0, "a width that isn't offered is the usual one")
+    check(not faults(), "no fault")
 
 
 def scenario_perf():

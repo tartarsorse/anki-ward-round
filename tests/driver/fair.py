@@ -45,9 +45,9 @@ def scenario_limits():
     check(now not in record.cleared, "nine isn't enough")
     play()
     QTest.qWait(1000)
-    note(ward.handover.sheet.summary)
+    note(ward.handover.board.summary)
     check(now in record.cleared, "ten is")
-    check(("Today", "Day cleared") in ward.handover.sheet.summary.rows, "and the sheet says so")
+    check(("Today", "Day cleared") in ward.handover.board.summary.rows, "and the sheet says so")
     screenshot("limit")
 
     # a filtered deck inside has no limit, and mustn't use up its parent's
@@ -70,7 +70,7 @@ def scenario_limits():
     check(ward.strip.round.total == 13, f"ten done and three to go: {ward.strip.round}")
     play()
     QTest.qWait(1000)
-    check(ward.strip.round.over and ward.handover.sheet.isVisible(), "the shared ward finishes")
+    check(ward.strip.round.over and ward.handover.showing, "the shared ward finishes")
     check(now in record.cleared, "and the day is cleared")
     check(not faults(), "no fault")
 

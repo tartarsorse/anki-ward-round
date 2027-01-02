@@ -105,9 +105,12 @@ class Ward(Guarded):
         # there may be more to do since, for example after unsuspending cards
         if mw.col.sched.get_queued_cards().cards:
             self.handover.hide()
+        else:
+            self.handover.put()  # Anki has just drawn its page again
 
     @careful
     def on_theme(self) -> None:
+        self.handover.put()
         if self.strip:
             self.set_background(None)
             self.match_card_soon()
@@ -249,10 +252,10 @@ class Ward(Guarded):
         for name, value in options.items():
             setattr(chosen, name, value)
         config = mw.addonManager.getConfig(__name__) or {}
-        mw.addonManager.writeConfig(__name__, {**config, **chosen.saved()})
+        mw.addonManager.writeConfig(__name__, chosen.saved(config))
         self.follow_options(set(options))
         self.handover.follow_options()
-        if options.keys() & {"chart", "ahead", "stats", "monitor", "doctor", "pace"}:
+        if options.keys() & {"chart", "ahead", "width", "stats", "monitor", "doctor", "pace"}:
             self.chart.redraw()
 
     @careful

@@ -19,7 +19,7 @@ from .days import KEY as RECORD_KEY
 from .guard import Guarded, careful
 
 KEY = "wardRoundWhatsNew"  # the last version shown, which syncs so that it's only seen once
-VERSION = "1.12"
+VERSION = "1.12.2"
 CHANGES = "https://github.com/tartarsorse/anki-ward-round/blob/main/CHANGELOG.md"
 SOON_MS = 1000  # once Anki has opened
 TRIES = 60
@@ -27,34 +27,28 @@ TRIES = 60
 # (picture, title, words)
 FEATURES = (
     (
-        "card",
-        "Your rank has news",
-        "When you're promoted or demoted, a question mark waits on your ID card. Click it to see "
-        "what happened.",
+        "break",
+        "Keep your coffee",
+        "Syncing used to end a coffee break early. Now the doctor stays put until you answer the "
+        "next card.",
     ),
     (
-        "sheet",
-        "Hear early about Monday",
-        "Clear enough days for a new rank and a mystery badge turns up beside the handover sheet.",
+        "finish",
+        "Two finish screens",
+        "Pick one for a clear ward and another for a clear day. They're in Settings, under "
+        "Finishing.",
     ),
     (
-        "share",
-        "Pictures to share",
-        "Press Share on the handover sheet for a picture of your cleared ward. New ranks get one "
-        "too. Nothing from your cards is in them.",
-    ),
-    (
-        "career",
-        "Your career so far",
-        "Every change is on a timeline that you can play again. Ranks you haven't reached yet are "
-        "a secret. It's in Tools, under Ward Round.",
+        "width",
+        "Pick your width",
+        "The chart, ID card and monitor match your deck list, unless you pick another size. It's "
+        "in Settings, under Deck screen.",
     ),
 )
 ALSO = (
-    "Finishing a deck to its daily limit now clears it.",
-    "Days you finish on your phone count, up to two weeks back.",
-    "Leave can start in the past, if you forgot to book it.",
-    "You drop one rank at a time at most, and recall no longer affects your rank.",
+    "The handover sheet is part of Anki's page now, so it doesn't cover what other add-ons put "
+    "there.",
+    "The chart no longer stretches across the window beside add-ons like Memory Forest.",
 )
 
 LOOK = """
