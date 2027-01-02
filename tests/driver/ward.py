@@ -23,6 +23,7 @@ from .helpers import (
     options,
     play,
     screenshot,
+    sheet_on_page,
     snapshot,
     until,
 )
@@ -123,22 +124,27 @@ def scenario_main():
     QTest.qWait(1500)
     note("end", i, snapshot())
     screenshot("6_end")
-    sheet = ward.handover.sheet
+    sheet = ward.handover
     check(
-        sheet
-        and sheet.isVisible()
-        and not snapshot()["visible"]
-        and snapshot()["state"] == "overview",
+        sheet and sheet.showing and not snapshot()["visible"] and snapshot()["state"] == "overview",
         "handover sheet replaces the ward",
     )
-    note(sheet.summary)
+    note(sheet.board.summary)
     mw.moveToState("deckBrowser")
     QTest.qWait(300)
-    check(not ward.strip.isVisible() and not sheet.isVisible(), "gone on decks")
+    check(not ward.strip.isVisible() and not sheet.showing, "gone on decks")
     check(
         not (ward.error or ward.handover.error or ward.chart.error or ward.monitor.error),
         "no fault",
     )
+
+
+def stamp():
+    return (sheet_on_page() or {}).get("stamp")
+
+
+def confetti():
+    return (sheet_on_page() or {}).get("confetti")
 
 
 def scenario_mixed():
@@ -356,16 +362,16 @@ def scenario_people():
         answer(4)
         flying.append(ward.strip.confetti.flying)
     check(not any(flying), "no confetti before the end")
-    sheet = ward.handover.sheet
-    until(lambda: sheet.confetti.flying)
-    check(sheet.confetti.flying and sheet.isVisible(), "confetti on the sheet")
+    sheet = ward.handover
+    until(lambda: confetti() == "flying")
+    check(confetti() == "flying" and sheet.showing, "confetti on the sheet")
     QTest.qWait(700)
     screenshot("4_confetti")
-    until(lambda: not sheet.confetti.flying)
-    check(not sheet.confetti.flying, "and it ends")
+    until(lambda: confetti() == "done")
+    check(confetti() == "done", "and it ends")
     QTest.qWait(100)
     screenshot("5_after")
-    ward.change(finish="off")
+    ward.change(ward_clear="off", day_clear="off")
     did, ids = deck(0, 3, 2, "More")
     begin(did)
     while mw.state == "review":
@@ -380,14 +386,15 @@ def scenario_people():
     QTest.qWait(100)
     screenshot("7_after")
     mw.pm.set_reduce_motion(False)
-    ward.change(finish="exit")
+    ward.change(ward_clear="exit", day_clear="exit")
     did, ids = deck(0, 2, 2, "Moving")
     begin(did)
     while mw.state == "review":
         answer(4)
-    check(not sheet.confetti.flying and sheet._step < 0, "waits for the stamp")
-    until(lambda: sheet.confetti.flying, 3)
-    check(sheet.confetti.flying and sheet._step == 7, "then flies")
+    until(lambda: stamp())
+    check(stamp() == "waiting" and not confetti(), "waits for the stamp")
+    until(confetti, 3)
+    check(confetti() == "flying" and stamp() == "landed", "then flies")
     mw.moveToState("deckBrowser")
     ward.change(confetti=not chosen.confetti)
     check(conf()["confetti"] is False, "confetti off, saved")
@@ -395,17 +402,20 @@ def scenario_people():
     begin(did)
     while mw.state == "review":
         answer(4)
-    until(lambda: sheet._step == 7, 3)
+    until(lambda: stamp() == "landed", 3)
     QTest.qWait(100)
-    check(not sheet.confetti.flying, "none when off")
+    check(stamp() == "landed" and not confetti(), "none when off")
     ward.change(confetti=not chosen.confetti)
     mw.pm.set_reduce_motion(True)
     did, ids = deck(0, 2, 2, "Still")
     begin(did)
     while mw.state == "review":
         answer(4)
-    QTest.qWait(300)
-    check(not sheet.confetti.flying and not ward.strip.confetti.flying, "none with less motion")
+    until(stamp)
+    check(
+        stamp() == "landed" and not confetti() and not ward.strip.confetti.flying,
+        "none with less motion",
+    )
     check(not faults(), "no fault")
 
 
@@ -434,10 +444,11 @@ def scenario_motion():
                     ward.strip._doctor == home and not ward.strip._timer.isActive(),
                     "gets to the next bed",
                 )
-        sheet = ward.handover.sheet
-        stamped = sheet._step < 7
-        until(lambda: sheet._step == 7, 3)
-        check(sheet._step == 7 and not sheet._timer.isActive(), "stamp lands")
+        sheet = ward.handover
+        until(stamp)
+        stamped = stamp() == "waiting"
+        until(lambda: stamp() == "landed", 3)
+        check(stamp() == "landed" and sheet.showing, "stamp lands")
         return walked and at < half < home, stamped
 
     r = go("Untouched")
@@ -722,10 +733,7 @@ def scenario_shared():
     r = ward.strip.round
     note(r)
     check(
-        not r.over
-        and r.done == 10
-        and ward.strip.isVisible()
-        and not (ward.handover.sheet and ward.handover.sheet.isVisible()),
+        not r.over and r.done == 10 and ward.strip.isVisible() and not ward.handover.showing,
         "first deck done: the round goes on, no sheet yet",
     )
     screenshot("2_deck_done")
@@ -756,8 +764,8 @@ def scenario_shared():
     play()
     QTest.qWait(1200)
     check(
-        ward.handover.sheet.isVisible()
-        and any("elsewhere" in n for n, _ in ward.handover.sheet.summary.rows),
+        ward.handover.showing
+        and any("elsewhere" in n for n, _ in ward.handover.board.summary.rows),
         "and its own sheet",
     )
     begin(b)
@@ -776,8 +784,8 @@ def scenario_shared():
     note(kinds(), r)
     check(
         r.over
-        and ward.handover.sheet.isVisible()
-        and ("Today", "Day cleared") in ward.handover.sheet.summary.rows,
+        and ward.handover.showing
+        and ("Today", "Day cleared") in ward.handover.board.summary.rows,
         "all clear: sheet, and the day",
     )
     screenshot("4_all_done")

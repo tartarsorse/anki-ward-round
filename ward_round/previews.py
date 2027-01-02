@@ -28,7 +28,7 @@ from aqt.webview import AnkiWebView
 from .career import GRADES, NEEDED, WINDOW, count
 from .chart import ACCENTS, Chart
 from .days import Record, today
-from .handover import BOTH, OFF, Sheet, Summary
+from .handover import OFF, TURNS, Board, Sheet, Summary
 from .motion import allowed
 from .options import chosen
 from .rounds import Round
@@ -358,51 +358,54 @@ ALL_DONE = Summary(
 )
 
 
-class SmallSheet(Sheet):
-    """The handover sheet, as tall as the preview instead of half of Anki's window."""
-
-    def fit(self) -> None:
-        self.sheet_height = self.height()
-
-
 class FinishPreview(Preview):
-    tall = 250
+    """The screen for a clear ward, or for a clear day if that's the setting being looked at."""
+
+    tall = 200
 
     def __init__(self, caption: Callable[[str], None], level: int) -> None:
         super().__init__(caption)
         self.level = level
-        self.all_done = False
-        self.sheet = SmallSheet(self, self.stop)
+        self.turn = 0
+        self.sheet = Sheet(self, self.stop)
         self.sheet.setFixedHeight(self.tall)
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.addWidget(self.sheet)
 
+    @property
+    def picked(self) -> str:
+        return chosen.day_clear if self.scene == "day" else chosen.ward_clear
+
     def play(self) -> None:
-        self.all_done = chosen.finish != BOTH
+        self.turn = 0
         self.next()
 
     def next(self) -> None:
-        self.sheet.sex = chosen.sex
-        self.sheet.setVisible(chosen.finish != OFF)
-        if chosen.finish == OFF:
-            self.caption("Anki's own page")
+        self.timer.stop()
+        place = self.picked
+        when = "When the day is clear" if self.scene == "day" else "When a ward is clear"
+        self.sheet.setVisible(place != OFF)
+        if place == OFF:
+            self.caption(f"{when}: Anki's own page")
             self.update()
             return
+        if place == "turns":
+            place = TURNS[self.turn % len(TURNS)]
+            self.turn += 1
+            when += f", {self.turn_words()}"
+        self.caption(when)
         moving = allowed()
-        summary = ALL_DONE if self.all_done else A_DECK_DONE
-        self.sheet.show_summary(
-            summary, chosen.finish, self.level, moving, moving and chosen.confetti
-        )
-        if chosen.finish == BOTH:
-            self.caption("Once every deck is done" if self.all_done else "After each deck")
-            self.all_done = not self.all_done
-        else:
-            self.caption("After every deck")
+        summary = ALL_DONE if self.scene == "day" else A_DECK_DONE
+        board = Board(summary, place, self.level, chosen.sex)
+        self.sheet.show_board(board, moving, moving and chosen.confetti)
         self.timer.start(SCENE_MS)
 
+    def turn_words(self) -> str:
+        return ("the first time", "the next time", "the time after")[(self.turn - 1) % len(TURNS)]
+
     def draw(self, p: QPainter) -> None:
-        if chosen.finish == OFF:
+        if self.picked == OFF:
             p.setPen(theme_manager.qcolor(colors.FG))
             p.drawText(self.rect(), Qt.AlignmentFlag.AlignCenter, CONGRATULATIONS)
 

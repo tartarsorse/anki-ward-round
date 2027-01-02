@@ -134,6 +134,26 @@ def page():
     return out[0]
 
 
+def on_page(script):
+    """what a script finds in Anki's page"""
+    out = []
+    mw.web.evalWithCallback(script, out.append)
+    until(lambda: out)
+    return out[0] if out else None
+
+
+def sheet_on_page():
+    """where the handover sheet is in Anki's finished page, or None"""
+    return on_page(
+        """(()=>{const s=document.querySelector('#ward-round-sheet'),m=document.querySelector('.congrats');if(!s)return null;
+    const b=s.getBoundingClientRect(),c=m?.getBoundingClientRect();return {...s.dataset,top:b.top,bottom:b.bottom,w:b.width,h:b.height,
+    message:c?.bottom,says:m?.innerText.trim().slice(0,40),sheets:document.querySelectorAll('#ward-round-sheet').length,
+    words:s.querySelector('img').alt,loaded:[...s.querySelectorAll('img')].every(i=>i.naturalWidth>0),
+    bobbing:document.getAnimations().some(a=>a.effect.getTiming().iterations===Infinity),
+    wide:document.documentElement.scrollWidth-document.documentElement.clientWidth}})()"""
+    )
+
+
 def past(col, spec, start_id=10**6):
     """(days ago, cards, right, type, lastIvl) rows put straight into the review log"""
     now = day_records.today(col)

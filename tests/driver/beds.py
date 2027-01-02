@@ -153,15 +153,15 @@ def grow(mix):
     check(not bad + b2, "beds hold to the end")
     check(stuck + s2 <= 1, "every right answer moves the round on")
     QTest.qWait(1300)
-    sheet = ward.handover.sheet
-    check(sheet and sheet.isVisible() and ward.strip.round.over, "finished")
-    note(sheet.summary)
+    sheet = ward.handover
+    check(sheet.showing and ward.strip.round.over, "finished")
+    note(sheet.board.summary)
     before = kinds()
     check(bool(col.undo_status().undo), "undo history kept")
     # the afternoon
     unsuspend(new[10:])
     QTest.qWait(600)
-    check(not sheet.isVisible(), "sheet goes once there is more to do")
+    check(not sheet.showing, "sheet goes once there is more to do")
     screenshot("3_more")
     begin(did)
     r = ward.strip.round
@@ -183,7 +183,7 @@ def grow(mix):
     note(k, k2, stuck + s2, bad + b2)
     check(not bad + b2 and stuck + s2 == 0, "beds hold and every answer counts")
     QTest.qWait(500)
-    note(ward.handover.sheet.summary)
+    note(ward.handover.board.summary)
     check(ward.strip.round.over, "done again")
     check(not faults(), "no fault")
 
